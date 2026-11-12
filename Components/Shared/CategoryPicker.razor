@@ -1,0 +1,25 @@
+@* Category chips + "New category" chip. Usage: <CategoryPicker Categories="cats" @bind-SelectedId="catId" OnAddNew="..." /> *@
+<div class="chip-grid @(Grid ? "two-col" : "")" role="radiogroup" aria-label="Category">
+    @foreach (var c in Categories)
+    {
+        var selected = c.Id == SelectedId;
+        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
+                class="chip bg-@c.Color @(selected ? "selected" : "")" @onclick="() => SelectedIdChanged.InvokeAsync(c.Id)">
+            <Icon Name="@c.Icon" Size="16" />
+            <span>@c.Name</span>
+        </button>
+    }
+    <button type="button" class="chip chip-add" @onclick="OnAddNew">
+        <Icon Name="plus" Size="16" />
+        <span>New category</span>
+    </button>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<Category> Categories { get; set; } = [];
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string> SelectedIdChanged { get; set; }
+    [Parameter] public EventCallback OnAddNew { get; set; }
+    /// <summary>Two equal columns (used in pop-ups and on phones).</summary>
+    [Parameter] public bool Grid { get; set; }
+}

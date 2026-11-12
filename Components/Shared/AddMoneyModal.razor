@@ -1,0 +1,63 @@
+@inject IGoalService Goals
+@inject ToastService Toast
+
+@* "Add Money" pop-up for one goal. Extra money (gifts, part-time pay), not today's allowance. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@($"Add money to {Goal?.Name}")"
+       Subtitle="Extra money like gifts or part-time pay. It does not come out of today's baon.">
+    <div class="field">
+        <label for="add-amount">Amount (₱)</label>
+        <input id="add-amount" class="input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
+               @bind="_amount" @bind:event="oninput" />
+    </div>
+    <div class="quick-row" role="group" aria-label="Quick amounts">
+        @foreach (var q in Quick)
+        {
+            <button type="button" class="quick @(_amount == q ? "selected" : "")" @onclick="() => _amount = q">@Fmt.Short(q)</button>
+        }
+        @if (Goal is not null && Goal.Remaining > 0)
+        {
+            <button type="button" class="quick @(_amount == Goal.Remaining ? "selected" : "")" @onclick="() => _amount = Goal.Remaining">
+                Finish @Fmt.Short(Goal.Remaining)
+            </button>
+        }
+    </div>
+
+    @if (_error is not null) { <p class="form-error" role="alert">@_error</p> }
+
+    <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Add Money</button>
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public Goal? Goal { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private static readonly decimal[] Quick = [50m, 100m, 200m];
+    private decimal? _amount;
+    private string? _error;
+    private bool _busy;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen) { _amount = 100m; _error = null; }
+        _wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Goal is null) return;
+        _busy = true;
+        var result = await Goals.AddMoneyAsync(Goal.Id, _amount ?? 0);
+        _busy = false;
+        if (!result.Success) { _error = result.Error; return; }
+
+        Toast.Success($"{Fmt.Peso(_amount ?? 0)} added to {Goal.Name}");
+        await OpenChanged.InvokeAsync(false);
+        await OnSaved.InvokeAsync();
+    }
+}

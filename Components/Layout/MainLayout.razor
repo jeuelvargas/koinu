@@ -1,9 +1,90 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppState State
+@inject IAuthService Auth
+@inject NavigationManager Nav
 
-@Body
+@*
+  APP SHELL used by every signed-in page (mine and my teammate's):
+  - white sidebar with the menu (desktop)
+  - header: page title, bell, avatar
+  - bottom tab bar (phones, under 900px wide)
+  Only the .main area scrolls; the sidebar and tab bar stay in place.
+*@
+<div class="app">
+    <aside class="sidebar" aria-label="Main navigation">
+        <Logo Size="40" TextSize="24" Href="dashboard" Class="sidebar-logo" />
+        <nav class="nav">
+            <NavLink class="nav-item" href="dashboard"><Icon Name="home" /><span>Dashboard</span></NavLink>
+            <NavLink class="nav-item" href="expenses"><Icon Name="wallet" /><span>Daily Expenses</span></NavLink>
+            <NavLink class="nav-item" href="savings"><Icon Name="piggy" /><span>My Savings</span></NavLink>
+            <NavLink class="nav-item" href="transfer"><Icon Name="swap" /><span>Savings Transfer</span></NavLink>
+            <NavLink class="nav-item" href="history"><Icon Name="clock" /><span>Transaction History</span></NavLink>
+            <NavLink class="nav-item" href="settings"><Icon Name="user" /><span>Settings / Profile</span></NavLink>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <div class="tip">
+            <strong>Tip of the day</strong>
+            <span>Save what you do not spend. Small stamps add up!</span>
+        </div>
+        <button type="button" class="nav-item nav-logout" @onclick="() => _confirmLogout = true">
+            <Icon Name="logout" /><span>Logout</span>
+        </button>
+    </aside>
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <div class="main">
+        <header class="topbar">
+            <Logo Size="36" ShowWordmark="false" Href="dashboard" Class="mobile-only" />
+            <div class="topbar-title">
+                @* Each page puts its title here with <SectionContent SectionName="page-title"> *@
+                <SectionOutlet SectionName="page-title" />
+            </div>
+            <div class="topbar-actions">
+                <button type="button" class="icon-btn" aria-label="Notifications" @onclick="() => _notifOpen = !_notifOpen">
+                    <Icon Name="bell" Size="18" />
+                    @if (State.UnreadCount > 0) { <span class="dot"></span> }
+                </button>
+                <a class="avatar" href="settings" aria-label="Profile">@(State.User?.Initial ?? "?")</a>
+                <NotificationsPanel @bind-Open="_notifOpen" />
+            </div>
+        </header>
+
+        <main class="content">
+            @Body
+        </main>
+    </div>
+
+    <nav class="tabbar" aria-label="Main navigation">
+        <NavLink class="tab" href="dashboard"><Icon Name="home" /><span>Home</span></NavLink>
+        <NavLink class="tab" href="expenses"><Icon Name="wallet" /><span>Expenses</span></NavLink>
+        <NavLink class="tab" href="savings"><Icon Name="piggy" /><span>Savings</span></NavLink>
+        <NavLink class="tab" href="history"><Icon Name="clock" /><span>History</span></NavLink>
+        <NavLink class="tab" href="settings"><Icon Name="user" /><span>Profile</span></NavLink>
+    </nav>
 </div>
+
+<ToastHost />
+
+<ConfirmDialog @bind-Open="_confirmLogout" Danger="true" Title="Log out of KOINU?" ConfirmText="Logout"
+               Message="You can log back in anytime. Your expenses and savings are saved." OnConfirm="LogoutAsync" />
+
+@code {
+    private bool _notifOpen;
+    private bool _confirmLogout;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnStateChanged;
+        await State.EnsureLoadedAsync();
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/", forceLoad: true);
+    }
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnStateChanged;
+}

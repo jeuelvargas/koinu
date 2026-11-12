@@ -1,0 +1,21 @@
+/* =========================================================
+   KOINU styles — this file only imports the others.
+   Order matters: tokens → base → components → layout → pages.
+
+   Who edits what:
+   - tokens.css, base.css, components.css, layout.css: shared (ask the team first)
+   - pages/*.css: one file per page owner
+   ========================================================= */
+
+@import url("tokens.css");
+@import url("base.css");
+@import url("components.css");
+@import url("layout.css");
+
+/* First-half UI pages (you will add one line per page in Steps 4-8) */
+
+/* Second-half UI pages (teammate): add your files here, e.g.
+@import url("pages/transfer.css");
+@import url("pages/history.css");
+@import url("pages/settings.css");
+*/

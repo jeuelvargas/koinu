@@ -1,0 +1,77 @@
+@inject INotificationService Notifications
+@inject AppState State
+@inject NavigationManager Nav
+
+@* The panel that opens under the bell in the header. *@
+@if (Open)
+{
+    <div class="dropdown-scrim" @onclick="() => OpenChanged.InvokeAsync(false)"></div>
+    <section class="notif-panel" aria-label="Notifications">
+        <div class="notif-head">
+            <h2>Notifications</h2>
+            @if (_items.Any(n => !n.IsRead))
+            {
+                <button type="button" class="link" @onclick="MarkAllAsync">Mark all as read</button>
+            }
+        </div>
+
+        @if (_items.Count == 0)
+        {
+            <p class="muted small">You're all caught up. Savings milestones and budget alerts will show here.</p>
+        }
+
+        @foreach (var n in _items)
+        {
+            <button type="button" class="notif-item bg-@ColorFor(n.Kind) @(n.IsRead ? "read" : "")" @onclick="() => GoAsync(n.Link)">
+                <span class="notif-icon"><Icon Name="@IconFor(n.Kind)" Size="18" /></span>
+                <span class="notif-text">
+                    <strong>@n.Title</strong>
+                    <span class="muted small">@When(n.CreatedAt)</span>
+                </span>
+            </button>
+        }
+
+        <button type="button" class="link" @onclick="@(() => GoAsync("/history"))">View transaction history →</button>
+    </section>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private List<AppNotification> _items = [];
+    private bool _wasOpen;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && !_wasOpen) _items = await Notifications.GetLatestAsync();
+        _wasOpen = Open;
+    }
+
+    private async Task MarkAllAsync()
+    {
+        await Notifications.MarkAllReadAsync();
+        _items.ForEach(n => n.IsRead = true);
+        await State.RefreshAsync();
+    }
+
+    private async Task GoAsync(string link)
+    {
+        await OpenChanged.InvokeAsync(false);
+        Nav.NavigateTo(link);
+    }
+
+    private static string IconFor(string kind) => kind switch { "autosave" => "piggy", "budget" => "alert", _ => "star" };
+    private static string ColorFor(string kind) => kind switch { "autosave" => "lavender", "budget" => "pink", _ => "butter" };
+
+    private static string When(DateTime time)
+    {
+        var days = (DateTime.Today - time.Date).Days;
+        return days switch
+        {
+            0 => $"Today · {time:h:mm tt}",
+            1 => $"Yesterday · {time:h:mm tt}",
+            _ => $"{days} days ago"
+        };
+    }
+}

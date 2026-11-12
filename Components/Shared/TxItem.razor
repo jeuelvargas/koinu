@@ -1,0 +1,28 @@
+@* One transaction row (icon, title, details, amount). Clicking it calls OnClick. *@
+<button type="button" class="tx-item" @onclick="() => OnClick.InvokeAsync(Tx)">
+    <span class="tx-icon bg-@Tx.Color"><Icon Name="@Tx.Icon" Size="18" /></span>
+    <span class="tx-text">
+        <span class="tx-name">@Tx.Title</span>
+        <span class="tx-meta">@Meta</span>
+    </span>
+    <span class="tx-amount @(IsSavings ? "pos" : "neg")">@Fmt.Signed(Tx.Amount, IsSavings)</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public Transaction Tx { get; set; } = default!;
+    [Parameter] public EventCallback<Transaction> OnClick { get; set; }
+    /// <summary>Show "Nov 11, 8:15 AM" instead of only the time.</summary>
+    [Parameter] public bool ShowDate { get; set; }
+
+    private bool IsSavings => Tx.Type == TransactionType.Savings;
+
+    private string Meta
+    {
+        get
+        {
+            var when = ShowDate ? Tx.Date.ToString("MMM d, h:mm tt") : Tx.Date.ToString("h:mm tt");
+            var what = IsSavings ? $"{Tx.GoalName} · Savings" : $"{Tx.CategoryName} · Expense";
+            return $"{what} · {when}";
+        }
+    }
+}

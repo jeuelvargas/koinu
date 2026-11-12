@@ -1,0 +1,16 @@
+@* KOINU logo lockup. Full V2 mark from 48px, simple mark from 24–47px. *@
+<a class="logo @Class" href="@Href" aria-label="KOINU home">
+    <img src="@(Size >= 48 ? "img/koinu-logo.svg" : "img/koinu-logo-simple.svg")" width="@Size" height="@Size" alt="" />
+    @if (ShowWordmark)
+    {
+        <span class="wordmark" style="font-size:@(TextSize)px">KOINU</span>
+    }
+</a>
+
+@code {
+    [Parameter] public int Size { get; set; } = 40;
+    [Parameter] public int TextSize { get; set; } = 24;
+    [Parameter] public bool ShowWordmark { get; set; } = true;
+    [Parameter] public string Href { get; set; } = "/";
+    [Parameter] public string? Class { get; set; }
+}

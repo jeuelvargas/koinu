@@ -1,0 +1,82 @@
+@inject ICategoryService Categories
+@inject ToastService Toast
+
+@* "New category" pop-up: name + icon + color. Opened from any category picker. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="New category"
+       Subtitle="Add your own spending category. It will appear everywhere you choose a category.">
+    <div class="field">
+        <label for="cat-name">Category name</label>
+        <input id="cat-name" class="input" maxlength="24" placeholder="e.g. Milk tea" @bind="_name" @bind:event="oninput" />
+    </div>
+
+    <div class="field">
+        <span class="label">Choose an icon</span>
+        <div class="icon-picker" role="radiogroup" aria-label="Icon">
+            @foreach (var icon in UiOptions.CategoryIcons)
+            {
+                <button type="button" role="radio" aria-checked="@(icon == _icon ? "true" : "false")" aria-label="@icon"
+                        class="icon-option @(icon == _icon ? "selected" : "")" @onclick="() => _icon = icon">
+                    <Icon Name="@icon" Size="22" />
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="field">
+        <span class="label">Color</span>
+        <div class="color-picker" role="radiogroup" aria-label="Color">
+            @foreach (var color in UiOptions.CategoryColors)
+            {
+                <button type="button" role="radio" aria-checked="@(color == _color ? "true" : "false")" aria-label="@color"
+                        class="color-option bg-@color @(color == _color ? "selected" : "")" @onclick="() => _color = color">
+                    @if (color == _color) { <Icon Name="check" Size="16" StrokeWidth="3" /> }
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="preview-row">
+        <span class="muted small">Preview</span>
+        <span class="chip bg-@_color"><Icon Name="@_icon" Size="16" /><span>@(string.IsNullOrWhiteSpace(_name) ? "Category" : _name)</span></span>
+    </div>
+
+    @if (_error is not null) { <p class="form-error" role="alert">@_error</p> }
+
+    <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Add Category</button>
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Gives the new category back so the picker can select it.</summary>
+    [Parameter] public EventCallback<Category> OnCreated { get; set; }
+
+    private string _name = "";
+    private string _icon = "coffee";
+    private string _color = "pink";
+    private string? _error;
+    private bool _busy;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        // Reset the form each time the pop-up opens.
+        if (Open && !_wasOpen) { _name = ""; _icon = "coffee"; _color = "pink"; _error = null; }
+        _wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        var result = await Categories.CreateAsync(_name, _icon, _color);
+        _busy = false;
+        if (!result.Success) { _error = result.Error; return; }
+
+        Toast.Success($"New category \"{result.Value!.Name}\" added");
+        await OpenChanged.InvokeAsync(false);
+        await OnCreated.InvokeAsync(result.Value);
+    }
+}

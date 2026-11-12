@@ -1,0 +1,32 @@
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toast-stack" aria-live="polite">
+    @foreach (var t in _items)
+    {
+        <div class="toast @(t.Kind == ToastKind.Error ? "error" : "success")" role="status">
+            <Icon Name="@(t.Kind == ToastKind.Error ? "alert" : "check")" Size="18" />
+            <span>@t.Text</span>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<ToastMessage> _items = [];
+
+    protected override void OnInitialized() => Toasts.Shown += OnShown;
+
+    private void OnShown(ToastMessage message)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            _items.Add(message);
+            StateHasChanged();
+            await Task.Delay(2600);
+            _items.Remove(message);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Toasts.Shown -= OnShown;
+}
