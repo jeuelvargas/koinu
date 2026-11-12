@@ -24,7 +24,6 @@ builder.Services.AddScoped<IBudgetService, MockBudgetService>();
 builder.Services.AddScoped<ITransactionService, MockTransactionService>();
 builder.Services.AddScoped<ICategoryService, MockCategoryService>();
 builder.Services.AddScoped<IGoalService, MockGoalService>();
-builder.Services.AddScoped<INotificationService, MockNotificationService>();
 
 // UI helpers (one per browser tab)
 builder.Services.AddScoped<AppState>();

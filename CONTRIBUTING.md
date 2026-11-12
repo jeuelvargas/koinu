@@ -13,7 +13,7 @@ koinu/
 │   ├── AppPage.cs             Base class for signed-in pages (loads the student, then the page data).
 │   ├── _Imports.razor         "using" lines shared by every .razor file.
 │   ├── Layout/
-│   │   ├── MainLayout.razor   Sidebar, header (title, bell, avatar), phone tab bar, logout.
+│   │   ├── MainLayout.razor   Sidebar, header (title, avatar), phone tab bar, logout.
 │   │   └── PublicLayout.razor Layout without sidebar (Landing, Login, Register).
 │   ├── Pages/
 │   │   ├── Public/            Landing, Login, Register, NotFound
@@ -82,7 +82,6 @@ To connect MongoDB:
 | `ITransactionService` | `GetTodayExpensesAsync`, `GetRecentAsync`, `AddExpenseAsync`, `UpdateExpenseAsync`, `DeleteAsync` | Dashboard, Daily Expenses, pop-ups |
 | `ICategoryService` | `GetAllAsync`, `CreateAsync` | Category chips, New category pop-up |
 | `IGoalService` | `GetAllAsync`, `GetAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`, `AddMoneyAsync`, `GetContributionsAsync` | My Savings, Goal Details, Dashboard |
-| `INotificationService` | `GetLatestAsync`, `GetUnreadCountAsync`, `MarkAllReadAsync` | Bell panel |
 
 **Rules the backend should keep** (the UI already assumes them):
 

@@ -40,12 +40,7 @@
                 <SectionOutlet SectionName="page-title" />
             </div>
             <div class="topbar-actions">
-                <button type="button" class="icon-btn" aria-label="Notifications" @onclick="() => _notifOpen = !_notifOpen">
-                    <Icon Name="bell" Size="18" />
-                    @if (State.UnreadCount > 0) { <span class="dot"></span> }
-                </button>
                 <a class="avatar" href="settings" aria-label="Profile">@(State.User?.Initial ?? "?")</a>
-                <NotificationsPanel @bind-Open="_notifOpen" />
             </div>
         </header>
 
@@ -69,7 +64,6 @@
                Message="You can log back in anytime. Your expenses and savings are saved." OnConfirm="LogoutAsync" />
 
 @code {
-    private bool _notifOpen;
     private bool _confirmLogout;
 
     protected override async Task OnInitializedAsync()

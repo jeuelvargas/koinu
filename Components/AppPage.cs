@@ -36,7 +36,7 @@ public abstract class AppPage : ComponentBase
     /// <summary>Load this page's data. Called again after saving to refresh the screen.</summary>
     protected abstract Task LoadAsync();
 
-    /// <summary>Reloads this page AND the shared parts (sidebar, bell).</summary>
+    /// <summary>Reloads this page AND the shared parts (sidebar, avatar).</summary>
     protected async Task ReloadAllAsync()
     {
         await State.RefreshAsync();

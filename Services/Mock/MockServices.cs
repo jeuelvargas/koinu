@@ -205,22 +205,3 @@ public class MockGoalService(MockDataStore store) : IGoalService
             return Task.FromResult(store.Transactions.Where(t => t.GoalId == goalId).OrderByDescending(t => t.Date).ToList());
     }
 }
-
-public class MockNotificationService(MockDataStore store) : INotificationService
-{
-    public Task<List<AppNotification>> GetLatestAsync(int count = 10)
-    {
-        lock (store.Lock) return Task.FromResult(store.Notifications.OrderByDescending(n => n.CreatedAt).Take(count).ToList());
-    }
-
-    public Task<int> GetUnreadCountAsync()
-    {
-        lock (store.Lock) return Task.FromResult(store.Notifications.Count(n => !n.IsRead));
-    }
-
-    public Task MarkAllReadAsync()
-    {
-        lock (store.Lock) store.Notifications.ForEach(n => n.IsRead = true);
-        return Task.CompletedTask;
-    }
-}

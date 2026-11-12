@@ -7,18 +7,6 @@ public record DaySummary(decimal Allowance, decimal Spent, decimal Transferred)
     public bool Overspent => Remaining < 0;
 }
 
-/// <summary>One item in the bell (notifications) panel.</summary>
-public class AppNotification
-{
-    public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    /// <summary>"autosave", "goal" or "budget".</summary>
-    public string Kind { get; set; } = "goal";
-    public string Title { get; set; } = "";
-    public string Link { get; set; } = "/dashboard";
-    public bool IsRead { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-}
-
 /// <summary>What the Add / Edit Expense form sends.</summary>
 public class ExpenseInput
 {

@@ -1,7 +1,7 @@
 /* =========================================================
    COMPONENTS — reusable pieces used on many pages:
    buttons, form fields, badges, chips, progress bars, stamps,
-   transaction rows, pop-ups (modals), toasts, notifications.
+   transaction rows, pop-ups (modals), toasts.
    ========================================================= */
 
 /* ---------- Buttons ---------- */
@@ -153,15 +153,7 @@
 .toast.success { background: var(--mint); color: var(--primary); }
 .toast.error { background: var(--softred); color: var(--danger); }
 
-/* ---------- Notifications panel (bell) ---------- */
 .dropdown-scrim { position: fixed; inset: 0; z-index: 40; }
-.notif-panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 41; width: 380px; max-width: calc(100vw - 32px); background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
-.notif-head { display: flex; align-items: center; justify-content: space-between; }
-.notif-head h2 { font-size: 18px; font-weight: 500; }
-.notif-item { display: flex; gap: 12px; padding: 12px; border-radius: 14px; border: 0; cursor: pointer; text-align: left; }
-.notif-item.read { opacity: .65; }
-.notif-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--white); display: grid; place-items: center; color: var(--primary); flex: 0 0 auto; }
-.notif-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 900px) {
@@ -172,7 +164,6 @@
   .modal-actions { flex-direction: column-reverse; }
   @keyframes sheet { from { transform: translateY(40px); opacity: .4; } }
 
-  .notif-panel { position: fixed; top: 70px; left: 16px; right: 16px; width: auto; max-width: none; }
   .chip-grid:not(.two-col) { display: grid; grid-template-columns: 1fr 1fr; }
   .chip-grid:not(.two-col) .chip-add { grid-column: 1 / -1; }
 }

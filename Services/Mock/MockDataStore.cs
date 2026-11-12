@@ -39,7 +39,6 @@ public class MockDataStore
 
     public List<Transaction> Transactions { get; } = new();
 
-    public List<AppNotification> Notifications { get; } = new();
 
     public MockDataStore()
     {
@@ -58,9 +57,6 @@ public class MockDataStore
         AddSavings("goal-emergency", 500m, SavingsSource.AddMoney, today.AddDays(-3).AddHours(18));
         AddSavings("goal-supplies", 200m, SavingsSource.Transfer, today.AddDays(-4).AddHours(17));
 
-        Notifications.Add(new() { Kind = "autosave", Title = "Auto-Save moved ₱150.00 to New Headphones", Link = "/savings/goal-headphones", CreatedAt = today.AddDays(-2).AddHours(21) });
-        Notifications.Add(new() { Kind = "goal", Title = "Emergency Fund is now 40% complete", Link = "/savings/goal-emergency", CreatedAt = today.AddDays(-3).AddHours(18) });
-        Notifications.Add(new() { Kind = "budget", Title = "Heads up: you've used 36% of today's baon", Link = "/expenses", CreatedAt = today.AddHours(12).AddMinutes(10) });
     }
 
     public Category? FindCategory(string id) => Categories.FirstOrDefault(c => c.Id == id);

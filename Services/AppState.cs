@@ -5,14 +5,13 @@ namespace Koinu.Services;
 
 /// <summary>
 /// The signed-in student for this browser tab, shared by the layout (sidebar,
-/// avatar, bell) and the pages. Call RefreshAsync() after a change so all update.
+/// avatar) and the pages. Call RefreshAsync() after a change so all update.
 /// </summary>
-public class AppState(IUserService users, INotificationService notifications)
+public class AppState(IUserService users)
 {
     private Task? _loading;
 
     public UserProfile? User { get; private set; }
-    public int UnreadCount { get; private set; }
 
     public event Action? Changed;
 
@@ -28,6 +27,5 @@ public class AppState(IUserService users, INotificationService notifications)
     private async Task RefreshCoreAsync()
     {
         User = await users.GetCurrentUserAsync();
-        UnreadCount = await notifications.GetUnreadCountAsync();
     }
 }
