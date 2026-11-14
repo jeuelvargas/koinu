@@ -17,6 +17,7 @@
    @import url("pages/auth.css");
    @import url("pages/dashboard.css");
    @import url("pages/expenses.css");
+   @import url("pages/savings.css");
 
 /* Second-half UI pages (teammate): add your files here, e.g.
 @import url("pages/transfer.css");

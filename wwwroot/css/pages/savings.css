@@ -1,0 +1,66 @@
+/* =========================================================
+   MY SAVINGS + GOAL DETAILS
+   (Components/Pages/Main/Savings.razor, GoalDetails.razor)
+   ========================================================= */
+
+/* Piggy-bank hero */
+.savings-hero { display: flex; align-items: center; gap: 24px; padding: 24px; border-radius: var(--radius-card); margin-bottom: 24px; flex-wrap: wrap; }
+.hero-piggy { width: 76px; height: 76px; border-radius: 50%; background: var(--white); display: grid; place-items: center; color: var(--primary); }
+.hero-info { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+.hero-buttons-col { display: flex; flex-direction: column; gap: 10px; }
+
+/* Goal cards (the whole card is clickable; its buttons still work) */
+.goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.goal-card { position: relative; border-radius: var(--radius-card); padding: 22px; display: flex; flex-direction: column; gap: 12px; border: 0; }
+.goal-link { position: absolute; inset: 0; border-radius: inherit; z-index: 0; }
+.goal-card > *:not(.goal-link) { position: relative; z-index: 1; pointer-events: none; }
+.goal-card .goal-buttons, .goal-card .goal-buttons * { pointer-events: auto; }
+.goal-top { display: flex; align-items: center; gap: 12px; }
+.goal-top h2 { font-size: 18px; font-weight: 500; flex: 1; }
+.goal-icon { width: 44px; height: 44px; border-radius: 14px; background: var(--white); display: grid; place-items: center; color: var(--primary); flex: 0 0 auto; }
+.goal-icon.lg { width: 56px; height: 56px; border-radius: 16px; }
+.goal-pct { font-family: var(--font-head); font-weight: 600; font-size: 18px; color: var(--primary); margin-left: auto; }
+.goal-pct.lg { font-size: 24px; }
+.goal-amounts { display: flex; align-items: baseline; gap: 8px; }
+.goal-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.goal-buttons .btn { flex: 1; }
+.new-goal { align-items: center; justify-content: center; background: var(--white); border: 2px dashed var(--primary) !important; color: var(--primary); font-weight: 600; cursor: pointer; min-height: 200px; }
+
+/* "Your goals" title + Large / Compact switch */
+.goals-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.view-toggle { display: inline-flex; background: var(--white); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+.view-toggle button { border: 0; background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.view-toggle button.active { background: var(--primary); color: var(--white); }
+
+/* Compact cards: 3 per row, smaller text, one button (tap the card for details) */
+.goal-grid.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.goal-grid.compact .goal-card { padding: 16px; gap: 8px; }
+.goal-grid.compact .goal-top { gap: 10px; }
+.goal-grid.compact .goal-top h2 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.goal-grid.compact .goal-icon { width: 34px; height: 34px; border-radius: 10px; }
+.goal-grid.compact .goal-pct { font-size: 14px; }
+.goal-grid.compact .big-number.sm { font-size: 20px; }
+.goal-grid.compact .goal-buttons .btn { height: 34px; font-size: 13px; }
+.goal-grid.compact .goal-buttons .btn-secondary { display: none; }
+.goal-grid.compact .new-goal { min-height: 140px; }
+
+/* Goal details */
+.back-link { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 10px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); font-weight: 600; font-size: 13px; margin-bottom: 16px; }
+.goal-summary { border: 0; }
+.stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { background: var(--white); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+
+@media (max-width: 900px) {
+  .goal-grid { grid-template-columns: 1fr; gap: 16px; }
+  .savings-hero { padding: 18px; gap: 14px; margin-bottom: 16px; }
+  .hero-buttons-col { width: 100%; }
+  .hero-piggy { width: 60px; height: 60px; }
+  .savings-hero .stamp { width: 14px; height: 14px; }
+  .savings-hero .stamps { gap: 4px; flex-wrap: nowrap; }
+  .stat-tiles { grid-template-columns: 1fr 1fr; }
+  .goal-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .goal-grid.compact .goal-card { padding: 12px; }
+  .goal-grid.compact .goal-amounts { flex-direction: column; gap: 0; }
+  .goal-grid.compact .big-number.sm { font-size: 17px; }
+  .goal-grid.compact .goal-icon { display: none; }
+}

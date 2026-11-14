@@ -13,6 +13,9 @@ public class AppState(IUserService users)
 
     public UserProfile? User { get; private set; }
 
+    /// <summary>My Savings card size: false = Large, true = Compact. Remembered while the tab is open.</summary>
+    public bool CompactGoals { get; set; }
+
     public event Action? Changed;
 
     /// <summary>Loads the student once per tab.</summary>
