@@ -1,7 +1,3 @@
-/* =========================================================
-   DASHBOARD (Components/Pages/Main/Dashboard.razor)
-   Bento grid: 2 columns on desktop, 1 column on phones.
-   ========================================================= */
 
 .bento { display: grid; gap: 24px; }
 .dashboard {
