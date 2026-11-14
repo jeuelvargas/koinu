@@ -1,0 +1,88 @@
+@page "/register"
+@layout PublicLayout
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+@* REGISTER PAGE. Owner: first-half UI. Uses IAuthService (mock now, real backend later). *@
+
+<PageTitle>Create account · KOINU</PageTitle>
+
+<div class="auth-page">
+    <a class="back-home" href="/"><Icon Name="arrow-left" Size="16" /> Back to home</a>
+    <img class="auth-coin a1" src="img/koinu-coin.svg" alt="" />
+    <img class="auth-coin a2" src="img/koinu-coin.svg" alt="" />
+
+    <div class="auth-card">
+        <div class="auth-logo"><Logo Size="56" TextSize="30" Href="/" /></div>
+        <h1>Create your account</h1>
+        <p class="muted center">Set your daily allowance and start saving.</p>
+
+        @if (_error is not null)
+        {
+            <div class="alert error" role="alert"><Icon Name="alert" Size="18" /> @_error</div>
+        }
+
+        <form class="auth-form" @onsubmit="RegisterAsync" @onsubmit:preventDefault="true">
+            <div class="field">
+                <label for="name">Full name</label>
+                <input id="name" class="input" autocomplete="name" placeholder="Rhia Santos" @bind="_name" />
+            </div>
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" type="email" class="input" autocomplete="email" placeholder="rhia@student.com" @bind="_email" />
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <PasswordInput Id="password" @bind-Value="_password" AutoComplete="new-password" />
+                <span class="hint">At least 8 characters.</span>
+            </div>
+            <div class="field">
+                <label for="confirm">Confirm password</label>
+                <PasswordInput Id="confirm" @bind-Value="_confirm" AutoComplete="new-password" />
+            </div>
+            <div class="field">
+                <label for="allowance">Default daily allowance (₱)</label>
+                <input id="allowance" type="number" inputmode="decimal" min="1" step="0.01" class="input" placeholder="500.00" @bind="_allowance" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" disabled="@_busy">Create account</button>
+        </form>
+
+        <p class="center muted small">Already have an account? <a class="link" href="login">Log in</a></p>
+    </div>
+</div>
+
+@code {
+    private string _name = "";
+    private string _email = "";
+    private string _password = "";
+    private string _confirm = "";
+    private decimal? _allowance = 500m;
+    private string? _error;
+    private bool _busy;
+
+    private async Task RegisterAsync()
+    {
+        // Check the form before sending it.
+        _error = null;
+        if (_name.Trim().Length < 2) _error = "Please enter your full name.";
+        else if (!_email.Contains('@') || !_email.Contains('.')) _error = "Please enter a valid email address.";
+        else if (_password.Length < 8) _error = "Your password needs at least 8 characters.";
+        else if (_password != _confirm) _error = "The two passwords do not match.";
+        else if (_allowance is null or <= 0m) _error = "Enter your daily allowance, for example 500.";
+        if (_error is not null) return;
+
+        _busy = true;
+        var result = await Auth.RegisterAsync(new RegisterRequest
+        {
+            FullName = _name,
+            Email = _email,
+            Password = _password,
+            DailyAllowance = _allowance!.Value
+        });
+        _busy = false;
+
+        if (!result.Success) { _error = result.Error; return; }
+        Nav.NavigateTo("dashboard", forceLoad: true);
+    }
+}

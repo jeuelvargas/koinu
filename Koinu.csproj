@@ -4,7 +4,13 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <RootNamespace>Koinu</RootNamespace>
   </PropertyGroup>
+
+  <!--
+    UI phase: no extra packages are needed.
+    Backend/database team: add MongoDB here later with
+      dotnet add package MongoDB.Driver
+  -->
 
 </Project>

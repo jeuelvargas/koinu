@@ -1,0 +1,78 @@
+/* =========================================================
+   LAYOUT — the app shell (MainLayout.razor) and cards.
+   Desktop: white sidebar + scrolling main area.
+   Phone (< 900px): header on top + bottom tab bar.
+   ========================================================= */
+
+.app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  flex: 0 0 var(--sidebar-w); background: var(--white); border-right: 1px solid var(--border);
+  padding: 24px 20px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+}
+.sidebar-logo { margin: 0 4px 22px; }
+.nav { display: flex; flex-direction: column; gap: 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 12px;
+  color: var(--charcoal); font-weight: 500; font-size: 14px; background: none; border: 0; cursor: pointer; width: 100%; text-align: left;
+}
+.nav-item .icon { color: var(--primary); }
+.nav-item:hover { background: var(--cream); }
+.nav-item.active { background: var(--primary); color: var(--white); }
+.nav-item.active .icon { color: var(--white); }
+.nav-logout, .nav-logout .icon { color: var(--danger); }
+.sidebar-spacer { flex: 1; }
+.tip { background: var(--butter); border-radius: 14px; padding: 14px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.tip strong { color: var(--primary); }
+
+/* ---------- Main area (the only part that scrolls) ---------- */
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 28px 32px 8px; }
+.topbar-title { flex: 1; min-width: 0; }
+.page-h1 { font-size: 28px; color: var(--primary); }
+.page-date { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; position: relative; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--rose); color: var(--primary); display: grid; place-items: center; font-family: var(--font-head); font-weight: 600; border: 0; cursor: pointer; }
+.content { padding: 16px 32px 40px; max-width: 1240px; }
+.page-actions { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--primary); }
+.wordmark { font-family: var(--font-head); font-weight: 700; letter-spacing: .02em; color: var(--primary); }
+
+.tabbar { display: none; }
+
+/* ---------- Cards ---------- */
+.card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-title { font-size: 18px; font-weight: 500; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.stat-value { font-family: var(--font-head); font-size: 22px; font-weight: 500; }
+.big-number { font-family: var(--font-head); font-size: 32px; font-weight: 600; color: var(--primary); line-height: 1.1; }
+.big-number.sm { font-size: 24px; }
+
+/* Two columns side by side (stack on phones) */
+.two-col { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.two-col.wide-left { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+
+/* ---------- Phones and small tablets ---------- */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .topbar { padding: 16px 16px 8px; position: sticky; top: 0; z-index: 30; background: var(--cream); }
+  .page-h1 { font-size: 21px; }
+  .content { padding: 8px 16px 104px; }   /* bottom space so the tab bar never covers content */
+  .card { padding: 18px; border-radius: 20px; }
+  .two-col, .two-col.wide-left { grid-template-columns: 1fr; gap: 16px; }
+
+  .tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: var(--white); border-top: 1px solid var(--border);
+    padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+    justify-content: space-between;
+  }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .tab .icon { width: 44px; height: 30px; padding: 5px 12px; border-radius: 999px; }
+  .tab.active { color: var(--primary); font-weight: 600; }
+  .tab.active .icon { background: var(--lavender); }
+}

@@ -1,0 +1,204 @@
+@page "/dashboard"
+@inherits AppPage
+@inject IBudgetService Budget
+@inject ITransactionService Transactions
+@inject IGoalService Goals
+@inject ICategoryService CategoryService
+
+@* DASHBOARD (bento layout). Owner: first-half UI.
+   Areas: allowance, budget health, quick actions, quick expense logger, savings overview, recent transactions. *@
+
+<PageTitle>Dashboard · KOINU</PageTitle>
+
+<SectionContent SectionName="page-title">
+    <h1 class="page-h1">@Greeting, @(State.User?.FirstName)!</h1>
+    <p class="page-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</p>
+</SectionContent>
+
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    <div class="bento dashboard">
+        @* ---------- 1. Today's allowance ---------- *@
+        <section class="card area-allowance" aria-labelledby="h-allowance">
+            <div class="card-head">
+                <h2 id="h-allowance" class="card-title">Today's allowance</h2>
+                <span class="badge @(_today.Overspent ? "badge-error" : "badge-success")">
+                    <span class="badge-dot"></span>@(_today.Overspent ? "Overspent" : "On budget")
+                </span>
+            </div>
+            <div class="allowance-row">
+                <div class="stat"><span class="stat-label">Daily allowance</span><span class="stat-value">@Fmt.Peso(_today.Allowance)</span></div>
+                <div class="stat"><span class="stat-label">Total expenses</span><span class="stat-value">@Fmt.Peso(_today.Spent)</span></div>
+                <div class="remaining @(_today.Overspent ? "over" : "")">
+                    <span class="stat-label">Remaining balance</span>
+                    <span class="remaining-value">@Fmt.Peso(_today.Remaining)</span>
+                </div>
+            </div>
+        </section>
+
+        @* ---------- 2. Budget health (lavender = on track, soft red = overspent) ---------- *@
+        <section class="card health area-health @(_today.Overspent ? "health-over" : "health-ok")" aria-label="Budget health">
+            <span class="health-tag"><span class="badge-dot"></span>@(_today.Overspent ? "OVERSPENT" : "ON TRACK")</span>
+            <p class="health-msg">
+                @(_today.Overspent
+                    ? "You went over today's budget. Transfers are paused until tomorrow."
+                    : "You're doing great! You're within your budget.")
+            </p>
+            <span class="health-amount">@Fmt.Peso(_today.Remaining)</span>
+            <span class="muted small">@(_today.Overspent ? "over your allowance" : "remaining today")</span>
+        </section>
+
+        @* ---------- 3. Quick actions ---------- *@
+        <section class="card area-actions" aria-labelledby="h-actions">
+            <h2 id="h-actions" class="card-title">Quick actions</h2>
+            <div class="quick-actions">
+                <button type="button" class="qa qa-primary" @onclick="OpenAdd"><Icon Name="plus" /><span>Add Expense</span></button>
+                <a class="qa bg-butter" href="transfer"><Icon Name="swap" /><span>Transfer to Savings</span></a>
+                <a class="qa bg-pink" href="history"><Icon Name="list" /><span>View All Transactions</span></a>
+            </div>
+        </section>
+
+        @* ---------- 4. Quick expense logger ---------- *@
+        <section class="card area-logger" aria-labelledby="h-logger">
+            <h2 id="h-logger" class="card-title">Quick expense logger</h2>
+            <div class="logger-fields">
+                <div class="field">
+                    <label for="q-amount">Amount (₱)</label>
+                    <input id="q-amount" class="input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
+                           @bind="_qAmount" @bind:event="oninput" />
+                </div>
+                <div class="field">
+                    <label for="q-note">Description (optional)</label>
+                    <input id="q-note" class="input" maxlength="60" placeholder="e.g. Jeepney to school" @bind="_qNote" />
+                </div>
+            </div>
+            <div class="field">
+                <span class="label">Category</span>
+                <CategoryPicker Categories="_categories" @bind-SelectedId="_qCategory" OnAddNew="() => _addCategory = true" />
+            </div>
+            @if (_qError is not null) { <p class="form-error" role="alert">@_qError</p> }
+            <button type="button" class="btn btn-primary btn-block" disabled="@_busy" @onclick="QuickAddAsync">Add Expense</button>
+        </section>
+
+        @* ---------- 5. Savings overview ---------- *@
+        <section class="card area-savings" aria-labelledby="h-savings">
+            <div class="card-head">
+                <h2 id="h-savings" class="card-title">Savings overview</h2>
+                <a class="icon-btn plain" href="savings" aria-label="My Savings"><Icon Name="piggy" /></a>
+            </div>
+            <span class="stat-label">Total savings</span>
+            <span class="big-number">@Fmt.Peso(_goals.Sum(g => g.Saved))</span>
+            <a class="link small" href="savings">@_goals.Count active @(_goals.Count == 1 ? "goal" : "goals")</a>
+            <div class="mini-goals">
+                @foreach (var g in _goals.Take(3))
+                {
+                    <a class="mini-goal bg-@g.Color" href="savings/@g.Id">
+                        <span class="row-between"><span>@g.Name</span><span class="muted small">@Fmt.Short(g.Saved) / @Fmt.Short(g.Target)</span></span>
+                        <ProgressBar Percent="g.Percent" OnWhite="true" Label="@g.Name" />
+                    </a>
+                }
+                @if (_goals.Count == 0)
+                {
+                    <a class="mini-goal dashed" href="savings"><Icon Name="plus" Size="16" /> Create your first savings goal</a>
+                }
+            </div>
+        </section>
+
+        @* ---------- 6. Recent transactions ---------- *@
+        <section class="card area-recent" aria-labelledby="h-recent">
+            <div class="card-head">
+                <h2 id="h-recent" class="card-title">Recent transactions</h2>
+                <a class="link" href="history">View all</a>
+            </div>
+            @if (_recent.Count == 0)
+            {
+                <p class="muted small">No transactions yet. Add your first expense above.</p>
+            }
+            <div class="tx-list">
+                @foreach (var t in _recent)
+                {
+                    <TxItem Tx="t" ShowDate="true" OnClick="OpenDetail" />
+                }
+            </div>
+        </section>
+    </div>
+}
+
+@* Pop-ups used on this page *@
+<ExpenseModal @bind-Open="_expenseOpen" Existing="_editing" OnSaved="SavedAsync" />
+<CategoryModal @bind-Open="_addCategory" OnCreated="CategoryCreatedAsync" />
+<TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="SavedAsync" OnEdit="OpenEdit" />
+
+@code {
+    private DaySummary _today = new(0, 0, 0);
+    private List<Category> _categories = [];
+    private List<Goal> _goals = [];
+    private List<Transaction> _recent = [];
+
+    // Quick expense logger fields
+    private decimal? _qAmount;
+    private string? _qNote;
+    private string? _qCategory;
+    private string? _qError;
+    private bool _busy;
+
+    // Pop-up state
+    private bool _expenseOpen;
+    private Transaction? _editing;
+    private bool _addCategory;
+    private bool _detailOpen;
+    private Transaction? _detail;
+
+    private static string Greeting => DateTime.Now.Hour switch
+    {
+        < 12 => "Good morning",
+        < 18 => "Good afternoon",
+        _ => "Good evening"
+    };
+
+    protected override async Task LoadAsync()
+    {
+        _today = await Budget.GetTodaySummaryAsync();
+        _categories = await CategoryService.GetAllAsync();
+        _goals = await Goals.GetAllAsync();
+        _recent = await Transactions.GetRecentAsync(5);
+        _qCategory ??= _categories.FirstOrDefault()?.Id;
+    }
+
+    private async Task QuickAddAsync()
+    {
+        _qError = null;
+        if (_qAmount is null or <= 0m) { _qError = "Enter an amount greater than ₱0."; return; }
+        if (string.IsNullOrEmpty(_qCategory)) { _qError = "Choose a category."; return; }
+
+        _busy = true;
+        var result = await Transactions.AddExpenseAsync(new ExpenseInput { Amount = _qAmount.Value, CategoryId = _qCategory, Note = _qNote });
+        _busy = false;
+        if (!result.Success) { _qError = result.Error; return; }
+
+        Toast.Success("Expense saved successfully");
+        _qAmount = null;
+        _qNote = null;
+        await ReloadAllAsync();
+    }
+
+    private async Task CategoryCreatedAsync(Category c)
+    {
+        _categories = await CategoryService.GetAllAsync();
+        _qCategory = c.Id;
+    }
+
+    private void OpenAdd() { _editing = null; _expenseOpen = true; }
+    private void OpenEdit(Transaction t) { _editing = t; _expenseOpen = true; }
+    private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
+
+    private async Task SavedAsync()
+    {
+        _editing = null;
+        await ReloadAllAsync();
+    }
+}

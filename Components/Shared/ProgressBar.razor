@@ -1,0 +1,10 @@
+<div class="progress @(OnWhite ? "on-white" : "")" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent" aria-label="@Label">
+    <div class="progress-fill @(Danger ? "danger" : "")" style="width:@(Math.Clamp(Percent, 0, 100))%"></div>
+</div>
+
+@code {
+    [Parameter] public int Percent { get; set; }
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public bool OnWhite { get; set; }
+    [Parameter] public string Label { get; set; } = "Progress";
+}

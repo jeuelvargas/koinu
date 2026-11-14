@@ -1,4 +1,5 @@
-﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+@* Finds the page for each address (e.g. /dashboard). App pages use MainLayout by default. *@
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.Public.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

@@ -1,0 +1,29 @@
+/* =========================================================
+   DAILY EXPENSES (Components/Pages/Main/Expenses.razor)
+   ========================================================= */
+
+.summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.summary { border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.summary-value { font-family: var(--font-head); font-size: 26px; font-weight: 600; color: var(--primary); }
+
+/* Card title on the left, Add Expense button on the right */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-head .card-title { margin: 0; }
+
+.expense-row { display: flex; align-items: center; gap: 8px; }
+.expense-row .tx-item { flex: 1; min-width: 0; }
+.row-actions { display: flex; gap: 6px; }
+
+.breakdown { display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 900px) {
+  /* Three small boxes side by side instead of three tall ones */
+  .summary-row { gap: 8px; margin-bottom: 16px; }
+  .summary { padding: 10px 12px; border-radius: 14px; }
+  .summary-value { font-size: 16px; }
+  .summary .muted { display: none; }
+
+  /* Edit / delete live in the pop-up that opens when you tap an expense */
+  .row-actions { display: none; }
+  .tap-hint { margin: -8px 0 12px; }
+}

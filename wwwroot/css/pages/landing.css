@@ -1,0 +1,93 @@
+/* =========================================================
+   LANDING PAGE (Components/Pages/Public/Landing.razor)
+   Nav bar, hero + savings-jar illustration, features,
+   how it works, call-to-action, footer.
+   ========================================================= */
+
+.landing { background: var(--cream); }
+.land-wrap { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.land-nav { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.land-nav-row { display: flex; align-items: center; gap: 32px; height: 76px; }
+.land-links { display: flex; gap: 28px; margin-left: auto; }
+.land-links a { color: var(--charcoal); font-weight: 500; font-size: 15px; }
+.land-links a:hover { color: var(--primary); }
+.land-nav-actions { display: flex; gap: 10px; }
+
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding-top: 56px; padding-bottom: 72px; }
+.hero-text { display: flex; flex-direction: column; gap: 22px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--pink); color: var(--primary); font-size: 13px; font-weight: 600; }
+.hero h1 { font-size: 56px; line-height: 1.12; font-weight: 600; }
+.lead { font-size: 18px; color: var(--muted); line-height: 1.6; max-width: 560px; }
+.hero-buttons { display: flex; gap: 14px; flex-wrap: wrap; }
+.trust { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 18px; color: var(--muted); font-size: 13px; }
+.trust li { display: inline-flex; align-items: center; gap: 6px; }
+.trust .icon { color: var(--primary); }
+
+.hero-art { position: relative; aspect-ratio: 560 / 500; width: 100%; max-width: 560px; justify-self: center; }
+.blob { position: absolute; border-radius: 50%; }
+.blob-pink { width: 75%; aspect-ratio: 1; left: 14%; top: 8%; background: var(--pink); }
+.blob-butter { width: 27%; aspect-ratio: 1; right: 0; top: 2%; background: var(--butter); }
+.blob-lavender { width: 20%; aspect-ratio: 1; left: 7%; bottom: 6%; background: var(--lavender); }
+.jar { position: absolute; width: 46%; left: 29%; top: 24%; }
+.jar-label { position: absolute; left: 29%; width: 46%; top: 51%; text-align: center; font-family: var(--font-head); font-weight: 600; font-size: clamp(14px, 2vw, 22px); color: var(--primary); }
+.float-coin { position: absolute; }
+.float-coin.c1 { width: 11%; right: 9%; top: 32%; transform: rotate(-12deg); }
+.float-coin.c2 { width: 8%; left: 20%; top: 20%; transform: rotate(10deg); }
+.float-coin.c3 { width: 6%; right: 15%; top: 64%; }
+.float-card { position: absolute; background: var(--white); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.float-allowance { left: 0; top: 34%; width: 40%; }
+.float-left { background: var(--butter); border-radius: 10px; padding: 6px 10px; font-family: var(--font-head); font-size: 18px; color: var(--primary); }
+.float-stamps { right: 0; top: 50%; }
+.float-stamps .stamp { width: 14px; height: 14px; }
+.float-expense { right: 8%; bottom: 4%; flex-direction: row; align-items: center; border-radius: 999px; padding: 8px 14px 8px 8px; font-weight: 600; font-size: 13px; }
+.float-expense .tx-icon { width: 30px; height: 30px; }
+
+.features { background: var(--white); padding: 72px 0; }
+.section-head { text-align: center; display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--rose); }
+.section-head h2, .how h2 { font-size: 40px; font-weight: 600; }
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.feature { border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.feature-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--white); display: grid; place-items: center; color: var(--primary); }
+.feature h3 { font-size: 20px; font-weight: 500; }
+.feature p { font-size: 15px; line-height: 1.5; }
+
+.how { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; padding-top: 80px; padding-bottom: 80px; }
+.how-text { display: flex; flex-direction: column; gap: 22px; }
+.steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 22px; }
+.steps li { display: flex; gap: 18px; }
+.steps strong { font-family: var(--font-head); font-weight: 500; font-size: 20px; }
+.steps p { color: var(--muted); margin-top: 2px; }
+.num { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-head); font-weight: 600; font-size: 20px; color: var(--primary); }
+.how-panel { background: var(--lavender); border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.stamp-note { flex-direction: row; align-items: center; gap: 14px; font-weight: 600; font-size: 14px; padding: 16px; }
+
+.cta-wrap { padding-bottom: 72px; }
+.cta { display: flex; align-items: center; gap: 32px; padding: 44px 52px; background: var(--butter); border-radius: 32px; }
+.cta-text { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.cta-text h2 { font-size: 32px; font-weight: 600; }
+.cta-buttons { display: flex; flex-direction: column; gap: 10px; min-width: 200px; }
+
+.land-footer { background: var(--white); border-top: 1px solid var(--border); padding: 24px 0; }
+
+@media (max-width: 900px) {
+  .land-links, .hide-sm { display: none; }
+  .land-nav-row { height: 64px; justify-content: space-between; }
+  .hero { grid-template-columns: 1fr; padding-top: 24px; padding-bottom: 40px; text-align: center; }
+  .hero-text { align-items: center; }
+  .eyebrow { align-self: center; }
+  .hero h1 { font-size: 34px; }
+  .lead { font-size: 15px; }
+  .hero-buttons { flex-direction: column; width: 100%; }
+  .trust { justify-content: center; }
+  .features { padding: 40px 0; }
+  .section-head h2, .how h2 { font-size: 26px; }
+  .feature-grid { grid-template-columns: 1fr; }
+  .feature { padding: 18px; gap: 8px; }
+  .feature-icon { width: 44px; height: 44px; }
+  .how { grid-template-columns: 1fr; gap: 28px; padding-top: 40px; padding-bottom: 40px; }
+  .cta { flex-direction: column; text-align: center; padding: 28px 20px; gap: 16px; }
+  .cta-text h2 { font-size: 22px; }
+  .cta-buttons { width: 100%; }
+  .land-footer .row-between { flex-direction: column; }
+}

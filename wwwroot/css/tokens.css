@@ -1,0 +1,39 @@
+/* =========================================================
+   DESIGN TOKENS — the KOINU brand in one place.
+   Change a color here and the whole app follows.
+   Matches the Brand Identity page in Figma.
+   ========================================================= */
+
+:root {
+  /* Brand */
+  --primary: #5B3E96;        /* Koi Purple: buttons, active menu, key numbers */
+  --primary-dark: #3E2A6B;   /* Ink: hover / pressed */
+  --gold: #F5C542;           /* Coin Gold */
+  --rose: #F09AB5;           /* Koi Pink */
+  --lavender: #E6DEF7;       /* savings cards, secondary */
+  --butter: #FCEDB8;         /* gold tint: allowance highlights */
+  --pink: #FADDE6;           /* koi pink tint: accent cards */
+
+  /* Neutrals */
+  --charcoal: #3B3445;       /* all text */
+  --muted: #8C8597;          /* secondary text */
+  --cream: #FFF7F0;          /* page background */
+  --white: #FFFFFF;          /* cards */
+  --border: #EDE6F5;         /* hairlines */
+
+  /* States */
+  --mint: #DFF2E6;           /* on budget / success */
+  --danger: #D0546C;         /* errors, expense amounts */
+  --softred: #FBDCDC;        /* overspent backgrounds */
+
+  /* Type, shape, depth */
+  --font-head: 'Lexend', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --radius-card: 24px;
+  --radius-btn: 12px;
+  --shadow: 0 10px 30px rgba(91, 62, 150, 0.12);
+
+  /* Layout */
+  --sidebar-w: 256px;
+  --mobile: 900px;           /* (for reference) phone layout starts below this width */
+}

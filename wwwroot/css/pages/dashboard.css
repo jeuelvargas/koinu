@@ -1,0 +1,67 @@
+
+.bento { display: grid; gap: 24px; }
+.dashboard {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    "allowance health"
+    "logger    actions"
+    "recent    savings";
+  align-items: stretch;
+}
+.area-allowance { grid-area: allowance; }
+.area-health { grid-area: health; }
+.area-logger { grid-area: logger; }
+.area-savings { grid-area: savings; }
+.area-recent { grid-area: recent; }
+.area-actions { grid-area: actions; }
+
+/* Today's allowance */
+.allowance-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 16px; align-items: center; }
+.remaining { background: var(--butter); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.remaining .stat-label { color: var(--primary); }
+.remaining-value { font-family: var(--font-head); font-size: 36px; font-weight: 600; color: var(--primary); line-height: 1.1; }
+.remaining.over { background: var(--softred); }
+.remaining.over .stat-label, .remaining.over .remaining-value { color: var(--danger); }
+
+/* Budget health */
+.health { border: 0; gap: 10px; }
+.health-ok { background: var(--lavender); }
+.health-over { background: var(--softred); }
+.health-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--primary); }
+.health-msg { font-family: var(--font-head); font-size: 18px; font-weight: 500; color: var(--primary); }
+.health-amount { font-family: var(--font-head); font-size: 34px; font-weight: 600; color: var(--primary); }
+.health-over .health-tag, .health-over .health-amount { color: var(--danger); }
+.health-over .health-msg { color: var(--charcoal); }
+
+/* Quick actions */
+.quick-actions { display: flex; flex-direction: column; gap: 10px; }
+.qa { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; border: 0; font-weight: 600; font-size: 14px; color: var(--primary); cursor: pointer; }
+.qa:hover { filter: brightness(.97); }
+.qa-primary { background: var(--primary); color: var(--white); }
+
+/* Quick expense logger */
+.logger-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.logger-fields .field { margin-bottom: 0; }
+
+/* Savings overview */
+.mini-goals { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.mini-goal { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; color: var(--charcoal); font-size: 13px; font-weight: 600; }
+.mini-goal.dashed { border: 1.5px dashed var(--primary); color: var(--primary); flex-direction: row; align-items: center; }
+
+@media (max-width: 1100px) {
+  .allowance-row { grid-template-columns: 1fr 1fr; }
+  .allowance-row .remaining { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+    grid-template-areas: "allowance" "health" "actions" "logger" "savings" "recent";
+    gap: 16px;
+  }
+  .quick-actions { flex-direction: row; }
+  .qa { flex: 1; flex-direction: column; height: auto; padding: 12px 6px; font-size: 12px; text-align: center; }
+  .logger-fields { grid-template-columns: 1fr; gap: 0; }
+  .logger-fields .field { margin-bottom: 14px; }
+  .remaining-value { font-size: 32px; }
+}

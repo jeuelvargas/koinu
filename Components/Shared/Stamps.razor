@@ -1,0 +1,12 @@
+@* Savings stamp card: every ₱100 saved fills one stamp. *@
+<div class="stamps" aria-label="@Filled of @Total savings stamps filled">
+    @for (var i = 0; i < Total; i++)
+    {
+        <span class="stamp @(i < Filled ? "filled" : "")"></span>
+    }
+</div>
+
+@code {
+    [Parameter] public int Filled { get; set; }
+    [Parameter] public int Total { get; set; } = 10;
+}

@@ -1,0 +1,11 @@
+@* Placeholder for pages my teammate is building, so the menu links already work. *@
+<div class="card">
+    <EmptyState Title="@($"{Page} is coming soon")" Body="@($"This page is being built by {Owner}. The menu link works already.")">
+        <a class="btn btn-primary" href="dashboard">Back to Dashboard</a>
+    </EmptyState>
+</div>
+
+@code {
+    [Parameter] public string Page { get; set; } = "This page";
+    [Parameter] public string Owner { get; set; } = "a teammate";
+}

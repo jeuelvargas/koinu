@@ -1,0 +1,100 @@
+@page "/savings"
+@inherits AppPage
+@inject IGoalService Goals
+
+@* MY SAVINGS. Owner: first-half UI.
+   Piggy-bank hero + stamp card, goal cards, create goal, add money. *@
+
+<PageTitle>My Savings · KOINU</PageTitle>
+
+<SectionContent SectionName="page-title">
+    <h1 class="page-h1">My Savings</h1>
+    <p class="page-date">Every ₱100 saved fills a stamp.</p>
+</SectionContent>
+
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    <section class="savings-hero bg-lavender" aria-label="Total savings">
+        <span class="hero-piggy"><Icon Name="piggy" Size="40" StrokeWidth="1.6" /></span>
+        <div class="hero-info">
+            <span class="stat-label">Total savings</span>
+            <span class="big-number">@Fmt.Peso(Total)</span>
+            <span class="small"><strong>@_goals.Count</strong> active @(_goals.Count == 1 ? "goal" : "goals") · @CompletedCards stamp @(CompletedCards == 1 ? "card" : "cards") completed</span>
+            <Stamps Filled="StampsFilled" />
+        </div>
+        <div class="hero-buttons-col">
+            <button type="button" class="btn btn-primary" @onclick="OpenCreate"><Icon Name="plus" Size="18" /> New Savings Goal</button>
+            <a class="btn btn-secondary" href="transfer"><Icon Name="swap" Size="18" /> Transfer to Savings</a>
+        </div>
+    </section>
+
+    @if (_goals.Count == 0)
+    {
+        <div class="card">
+            <EmptyState Title="No savings goals yet" Body="Create a goal like new headphones or an emergency fund, then save a little each day.">
+                <button type="button" class="btn btn-primary" @onclick="OpenCreate">Create your first goal</button>
+            </EmptyState>
+        </div>
+    }
+    else
+    {
+        <div class="goals-head">
+            <h2 class="card-title">Your goals</h2>
+            <div class="view-toggle" role="group" aria-label="Card size">
+                <button type="button" class="@(State.CompactGoals ? "" : "active")" aria-pressed="@(!State.CompactGoals)" @onclick="() => State.CompactGoals = false">Large</button>
+                <button type="button" class="@(State.CompactGoals ? "active" : "")" aria-pressed="@State.CompactGoals" @onclick="() => State.CompactGoals = true">Compact</button>
+            </div>
+        </div>
+
+        <div class="goal-grid @(State.CompactGoals ? "compact" : "")">
+            @foreach (var g in _goals)
+            {
+                <article class="goal-card bg-@g.Color">
+                    <a class="goal-link" href="savings/@g.Id" aria-label="Open @g.Name"></a>
+                    <div class="goal-top">
+                        <span class="goal-icon"><Icon Name="@g.Icon" Size="22" /></span>
+                        <h2>@g.Name</h2>
+                        <span class="goal-pct">@g.Percent%</span>
+                    </div>
+                    <div class="goal-amounts">
+                        <span class="big-number sm">@Fmt.Peso(g.Saved)</span>
+                        <span class="muted small">of @Fmt.Peso(g.Target)</span>
+                    </div>
+                    <ProgressBar Percent="g.Percent" OnWhite="true" Label="@g.Name" />
+                    <div class="goal-buttons">
+                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => OpenAddMoney(g)">Add Money</button>
+                        <a class="btn btn-secondary btn-sm" href="savings/@g.Id">View Details</a>
+                    </div>
+                </article>
+            }
+            <button type="button" class="goal-card new-goal" @onclick="OpenCreate">
+                <Icon Name="plus" Size="28" />
+                <span>New savings goal</span>
+            </button>
+        </div>
+    }
+}
+
+<GoalModal @bind-Open="_createOpen" OnSaved="ReloadAllAsync" />
+<AddMoneyModal @bind-Open="_addMoneyOpen" Goal="_selected" OnSaved="ReloadAllAsync" />
+
+@code {
+    private List<Goal> _goals = [];
+    private bool _createOpen;
+    private bool _addMoneyOpen;
+    private Goal? _selected;
+
+    private decimal Total => _goals.Sum(g => g.Saved);
+    private int TotalStamps => (int)Math.Floor(Total / 100);
+    private int StampsFilled => TotalStamps % 10;   // 10 stamps per card
+    private int CompletedCards => TotalStamps / 10;
+
+    protected override async Task LoadAsync() => _goals = await Goals.GetAllAsync();
+
+    private void OpenCreate() => _createOpen = true;
+    private void OpenAddMoney(Goal g) { _selected = g; _addMoneyOpen = true; }
+}

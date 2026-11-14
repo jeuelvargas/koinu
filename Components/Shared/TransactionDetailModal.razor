@@ -1,0 +1,70 @@
+@inject ITransactionService Transactions
+@inject ToastService Toast
+
+@* Opens when a transaction row is clicked. Expenses can be edited or deleted here. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Transaction details" Class="modal-sm">
+    @if (Tx is not null)
+    {
+        var isSavings = Tx.Type == TransactionType.Savings;
+        <div class="detail-top bg-@(isSavings ? "lavender" : Tx.Color)">
+            <span class="detail-icon"><Icon Name="@Tx.Icon" Size="24" /></span>
+            <strong>@Tx.Title</strong>
+            <span class="detail-amount @(isSavings ? "pos" : "neg")">@Fmt.Signed(Tx.Amount, isSavings)</span>
+        </div>
+        <dl class="detail-list">
+            <div><dt>@(isSavings ? "Goal" : "Category")</dt><dd>@(isSavings ? Tx.GoalName : Tx.CategoryName)</dd></div>
+            <div><dt>Type</dt><dd>@(isSavings ? "Savings" : "Expense")</dd></div>
+            <div><dt>Date &amp; time</dt><dd>@Tx.Date.ToString("MMM d, yyyy · h:mm tt")</dd></div>
+            @if (!isSavings)
+            {
+                <div><dt>Note</dt><dd>@(Tx.Note ?? "—")</dd></div>
+            }
+        </dl>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-danger" @onclick="() => _confirmDelete = true">Delete</button>
+            @if (!isSavings && OnEdit.HasDelegate)
+            {
+                <button type="button" class="btn btn-secondary" @onclick="EditAsync">Edit</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Close</button>
+            }
+        </div>
+    }
+</Modal>
+
+<ConfirmDialog @bind-Open="_confirmDelete" Danger="true" Title="Delete this transaction?" ConfirmText="Delete"
+               Message="@DeleteMessage" OnConfirm="DeleteAsync" />
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public Transaction? Tx { get; set; }
+    /// <summary>Called after a delete so the page can reload.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    /// <summary>Called when Edit is pressed so the page can open the expense pop-up.</summary>
+    [Parameter] public EventCallback<Transaction> OnEdit { get; set; }
+
+    private bool _confirmDelete;
+
+    private string DeleteMessage => Tx?.Type == TransactionType.Savings
+        ? "The money will also be taken out of the goal."
+        : "This expense will be removed from today's total.";
+
+    private async Task EditAsync()
+    {
+        var tx = Tx;
+        await OpenChanged.InvokeAsync(false);
+        if (tx is not null) await OnEdit.InvokeAsync(tx);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Tx is null) return;
+        await Transactions.DeleteAsync(Tx.Id);
+        Toast.Success(Tx.Type == TransactionType.Savings ? "Savings deposit deleted" : "Expense deleted");
+        await OpenChanged.InvokeAsync(false);
+        await OnChanged.InvokeAsync();
+    }
+}

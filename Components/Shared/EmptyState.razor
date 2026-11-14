@@ -1,0 +1,12 @@
+<div class="empty-state">
+    <img src="img/koinu-logo-simple.svg" width="56" height="56" alt="" />
+    <h3>@Title</h3>
+    <p>@Body</p>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Body { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

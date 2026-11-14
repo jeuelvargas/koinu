@@ -1,0 +1,46 @@
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--charcoal);
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; color: var(--charcoal); }
+p { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+img { display: block; }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+   h1:focus, h1:focus-visible { outline: none; }
+
+/* ---------- Helpers ---------- */
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.tiny { font-size: 11px; }
+.center { text-align: center; }
+.neg { color: var(--danger); }     /* expense amounts */
+.pos { color: var(--primary); }    /* savings amounts */
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mobile-only { display: none !important; }
+.page-loading { padding: 48px; text-align: center; color: var(--muted); }
+
+/* ---------- Color classes: class="bg-lavender" etc. ---------- */
+.bg-lavender { background: var(--lavender) !important; }
+.bg-butter   { background: var(--butter) !important; }
+.bg-pink     { background: var(--pink) !important; }
+.bg-mint     { background: var(--mint) !important; }
+.bg-rose     { background: var(--rose) !important; }
+.bg-softred  { background: var(--softred) !important; }
+.bg-white    { background: var(--white) !important; }
+
+@media (max-width: 900px) {
+  .mobile-only { display: inline-flex !important; }
+}

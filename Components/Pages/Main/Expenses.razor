@@ -1,0 +1,139 @@
+@page "/expenses"
+@inherits AppPage
+@inject IBudgetService Budget
+@inject ITransactionService Transactions
+@inject ICategoryService CategoryService
+
+@* DAILY EXPENSES. Owner: first-half UI.
+   Summary cards, today's list (edit / delete), category breakdown, empty state. *@
+
+<PageTitle>Daily Expenses · KOINU</PageTitle>
+
+<SectionContent SectionName="page-title">
+    <h1 class="page-h1">Daily Expenses</h1>
+    <p class="page-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy")</p>
+</SectionContent>
+
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    <div class="summary-row">
+        <div class="summary bg-butter">
+            <span class="stat-label">Allowance</span>
+            <span class="summary-value">@Fmt.Peso(_today.Allowance)</span>
+            <span class="muted small">for today</span>
+        </div>
+        <div class="summary bg-pink">
+            <span class="stat-label">Spent</span>
+            <span class="summary-value">@Fmt.Peso(_today.Spent)</span>
+            <span class="muted small">@_expenses.Count @(_expenses.Count == 1 ? "expense" : "expenses")</span>
+        </div>
+        <div class="summary @(_today.Overspent ? "bg-softred" : "bg-mint")">
+            <span class="stat-label">@(_today.Overspent ? "Over by" : "Left")</span>
+            <span class="summary-value @(_today.Overspent ? "neg" : "")">@Fmt.Peso(Math.Abs(_today.Remaining))</span>
+            <span class="muted small">after expenses</span>
+        </div>
+    </div>
+
+    <div class="two-col">
+        <section class="card" aria-labelledby="h-today">
+            <div class="card-head">
+                <h2 id="h-today" class="card-title">Today's expenses</h2>
+                <button type="button" class="btn btn-primary btn-sm" @onclick="OpenAdd"><Icon Name="plus" Size="16" /> Add Expense</button>
+            </div>
+            <p class="muted tiny mobile-only tap-hint">Tap an expense to edit or delete it.</p>
+            @if (_expenses.Count == 0)
+            {
+                <EmptyState Title="No expenses yet today" Body="Your daily allowance is untouched. Add an expense when you spend.">
+                    <button type="button" class="btn btn-primary" @onclick="OpenAdd">Add Expense</button>
+                </EmptyState>
+            }
+            else
+            {
+                <div class="tx-list">
+                    @foreach (var e in _expenses)
+                    {
+                        <div class="expense-row">
+                            <TxItem Tx="e" OnClick="OpenDetail" />
+                            <div class="row-actions">
+                                <button type="button" class="icon-btn soft" aria-label="Edit @e.Title" @onclick="() => OpenEdit(e)"><Icon Name="edit" Size="16" /></button>
+                                <button type="button" class="icon-btn danger" aria-label="Delete @e.Title" @onclick="() => AskDelete(e)"><Icon Name="trash" Size="16" /></button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="card" aria-labelledby="h-break">
+            <h2 id="h-break" class="card-title">Category breakdown</h2>
+            @foreach (var row in _breakdown)
+            {
+                <div class="breakdown">
+                    <div class="row-between">
+                        <span class="chip-inline"><span class="dot bg-@row.Color"></span>@row.Name</span>
+                        <strong>@Fmt.Peso(row.Total)</strong>
+                    </div>
+                    <ProgressBar Percent="@PercentOf(row.Total)" Label="@row.Name" />
+                </div>
+            }
+        </section>
+    </div>
+}
+
+<ExpenseModal @bind-Open="_modalOpen" Existing="_editing" OnSaved="ReloadAllAsync" />
+<TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="ReloadAllAsync" OnEdit="OpenEdit" />
+<ConfirmDialog @bind-Open="_confirmOpen" Danger="true" Title="Delete expense?" ConfirmText="Delete"
+               Message="@DeleteMessage" OnConfirm="DeleteAsync" />
+
+@code {
+    private record Breakdown(string Name, string Color, decimal Total);
+
+    private DaySummary _today = new(0, 0, 0);
+    private List<Transaction> _expenses = [];
+    private List<Breakdown> _breakdown = [];
+
+    private bool _modalOpen;
+    private Transaction? _editing;
+    private bool _detailOpen;
+    private Transaction? _detail;
+    private bool _confirmOpen;
+    private Transaction? _deleting;
+
+    private string DeleteMessage => _deleting is null ? "" :
+        $"{_deleting.Title} ({Fmt.Peso(_deleting.Amount)}) will be removed from today's total.";
+
+    protected override async Task LoadAsync()
+    {
+        _today = await Budget.GetTodaySummaryAsync();
+        _expenses = await Transactions.GetTodayExpensesAsync();
+
+        // Total per category; built-in ones always show, custom ones only when used.
+        var categories = await CategoryService.GetAllAsync();
+        _breakdown = categories
+            .Select(c => new Breakdown(c.Name, c.Color, _expenses.Where(e => e.CategoryId == c.Id).Sum(e => e.Amount)))
+            .Where(b => b.Total > 0 || categories.Any(c => c.IsDefault && c.Name == b.Name))
+            .OrderByDescending(b => b.Total)
+            .ToList();
+    }
+
+    private int PercentOf(decimal amount) =>
+        _today.Spent == 0 ? 0 : (int)Math.Round(amount / _today.Spent * 100);
+
+    private void OpenAdd() { _editing = null; _modalOpen = true; }
+    private void OpenEdit(Transaction t) { _editing = t; _modalOpen = true; }
+    private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
+    private void AskDelete(Transaction t) { _deleting = t; _confirmOpen = true; }
+
+    private async Task DeleteAsync()
+    {
+        if (_deleting is null) return;
+        await Transactions.DeleteAsync(_deleting.Id);
+        Toast.Success("Expense deleted");
+        _deleting = null;
+        await ReloadAllAsync();
+    }
+}

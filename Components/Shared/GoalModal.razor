@@ -1,0 +1,108 @@
+@inject IGoalService Goals
+@inject ToastService Toast
+
+@* Create Savings Goal / Edit Goal pop-up. Pass Existing to edit. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@(Existing is null ? "Create savings goal" : "Edit goal")"
+       Subtitle="What are you saving for?">
+    <div class="field">
+        <label for="goal-name">Goal name</label>
+        <input id="goal-name" class="input" maxlength="30" placeholder="e.g. New Shoes" @bind="_name" />
+    </div>
+    <div class="field">
+        <label for="goal-target">Target amount (₱)</label>
+        <input id="goal-target" class="input" type="number" inputmode="decimal" min="1" step="0.01" placeholder="2,500.00" @bind="_target" />
+    </div>
+    <div class="field">
+        <span class="label">Icon</span>
+        <div class="icon-picker" role="radiogroup" aria-label="Icon">
+            @foreach (var icon in UiOptions.GoalIcons)
+            {
+                <button type="button" role="radio" aria-checked="@(icon == _icon ? "true" : "false")" aria-label="@icon"
+                        class="icon-option @(icon == _icon ? "selected" : "")" @onclick="() => _icon = icon">
+                    <Icon Name="@icon" Size="22" />
+                </button>
+            }
+        </div>
+    </div>
+    <div class="field">
+        <span class="label">Card color</span>
+        <div class="color-picker" role="radiogroup" aria-label="Color">
+            @foreach (var color in UiOptions.GoalColors)
+            {
+                <button type="button" role="radio" aria-checked="@(color == _color ? "true" : "false")" aria-label="@color"
+                        class="color-option bg-@color @(color == _color ? "selected" : "")" @onclick="() => _color = color">
+                    @if (color == _color) { <Icon Name="check" Size="16" StrokeWidth="3" /> }
+                </button>
+            }
+        </div>
+    </div>
+    <div class="field">
+        <label for="goal-desc">Description (optional)</label>
+        <input id="goal-desc" class="input" maxlength="80" placeholder="Why this goal matters" @bind="_description" />
+    </div>
+
+    @if (_error is not null) { <p class="form-error" role="alert">@_error</p> }
+
+    <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">
+            @(Existing is null ? "Create Goal" : "Save changes")
+        </button>
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public Goal? Existing { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private string _name = "";
+    private decimal? _target;
+    private string _icon = "star";
+    private string _color = "lavender";
+    private string? _description;
+    private string? _error;
+    private bool _busy;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            _name = Existing?.Name ?? "";
+            _target = Existing?.Target;
+            _icon = Existing?.Icon ?? "star";
+            _color = Existing?.Color ?? "lavender";
+            _description = Existing?.Description;
+            _error = null;
+        }
+        _wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_name)) { _error = "Give your goal a name."; return; }
+        if (_target is null or <= 0m) { _error = "Enter a target amount greater than ₱0."; return; }
+
+        var input = new GoalInput { Name = _name, Target = _target.Value, Icon = _icon, Color = _color, Description = _description };
+        _busy = true;
+        ServiceResult result;
+        if (Existing is null)
+        {
+            var created = await Goals.CreateAsync(input);
+            result = created.Success ? ServiceResult.Ok() : ServiceResult.Fail(created.Error ?? "Could not create the goal.");
+        }
+        else
+        {
+            result = await Goals.UpdateAsync(Existing.Id, input);
+        }
+        _busy = false;
+        if (!result.Success) { _error = result.Error; return; }
+
+        Toast.Success(Existing is null ? "Savings goal created" : "Goal updated");
+        await OpenChanged.InvokeAsync(false);
+        await OnSaved.InvokeAsync();
+    }
+}

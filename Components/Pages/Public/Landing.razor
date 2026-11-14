@@ -1,0 +1,156 @@
+@page "/"
+@layout PublicLayout
+
+<PageTitle>KOINU · Track your baon. Grow your savings.</PageTitle>
+
+<div class="landing">
+    <header class="land-nav">
+        <div class="land-wrap land-nav-row">
+            <Logo Size="40" TextSize="24" Href="/" />
+            <nav class="land-links" aria-label="Page sections">
+                <a href="#features">Features</a>
+                <a href="#how">How it works</a>
+            </nav>
+            <div class="land-nav-actions">
+                <a class="btn btn-secondary btn-sm" href="login">Log In</a>
+                <a class="btn btn-primary btn-sm hide-sm" href="register">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero land-wrap" id="top">
+        <div class="hero-text">
+            <span class="eyebrow"><img src="img/koinu-coin.svg" width="20" height="20" alt="" /> Your daily baon buddy </span>
+            <h1>Track your baon.<br />Grow your savings.</h1>
+            <p class="lead">KOINU is a simple allowance tracker for students. Log daily expenses in seconds, see what's left of today's ₱ allowance, and move the extra into savings goals you actually care about.</p>
+            <div class="hero-buttons">
+                <a class="btn btn-primary btn-lg" href="register">Get Started — it's free</a>
+                <a class="btn btn-secondary btn-lg" href="login">I have an account</a>
+            </div>
+            <ul class="trust">
+                <li><Icon Name="check" Size="16" StrokeWidth="2.5" /> No bank account needed</li>
+                <li><Icon Name="check" Size="16" StrokeWidth="2.5" /> Works in any devices</li>
+                <li><Icon Name="check" Size="16" StrokeWidth="2.5" /> Built for ₱ allowances</li>
+            </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <span class="blob blob-pink"></span>
+            <span class="blob blob-butter"></span>
+            <span class="blob blob-lavender"></span>
+            <svg class="jar" viewBox="0 0 260 300" fill="none">
+                <path d="M54 72 h152 a26 26 0 0 1 26 26 v148 a36 36 0 0 1 -36 36 h-132 a36 36 0 0 1 -36 -36 v-148 a26 26 0 0 1 26 -26z" fill="#E6DEF7" stroke="#5B3E96" stroke-width="5" />
+                @foreach (var (x, y) in Coins)
+                {
+                    <ellipse cx="@x" cy="@(y + 5)" rx="21" ry="9" fill="#C98E12" />
+                    <ellipse cx="@x" cy="@y" rx="21" ry="9" fill="#F5C443" />
+                    <rect x="@(x - 3)" y="@(y - 4)" width="6" height="8" rx="3" fill="#C98E12" />
+                }
+                <rect x="56" y="52" width="148" height="18" rx="9" fill="#FADDE6" stroke="#5B3E96" stroke-width="5" />
+                <rect x="72" y="18" width="116" height="36" rx="12" fill="#F09AB5" stroke="#5B3E96" stroke-width="5" />
+                <path d="M92 30 h24" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+                <path d="M50 112 v56" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.8" />
+                <rect x="82" y="110" width="96" height="52" rx="12" fill="#FFF7F0" stroke="#5B3E96" stroke-width="3" />
+             <text x="130" y="145" text-anchor="middle" font-family="Lexend, sans-serif" font-weight="600" font-size="26" fill="#5B3E96">SAVE</text>
+            </svg>
+  
+            <img class="float-coin c1" src="img/koinu-coin.svg" alt="" />
+            <img class="float-coin c2" src="img/koinu-coin.svg" alt="" />
+            <img class="float-coin c3" src="img/koinu-coin.svg" alt="" />
+            <div class="float-card float-allowance">
+                <span class="muted small">Today's baon</span>
+                <strong class="float-left">₱320.00 left</strong>
+                <div class="progress"><div class="progress-fill" style="width:64%"></div></div>
+                <span class="muted tiny">₱180 spent of ₱500</span>
+            </div>
+            <div class="float-card float-stamps">
+                <span class="muted tiny">Savings stamps</span>
+                <Stamps Filled="3" Total="5" />
+            </div>
+            <div class="float-card float-expense">
+                <span class="tx-icon bg-butter"><Icon Name="utensils" Size="15" /></span>
+                <span>Lunch</span>
+                <strong class="neg">-₱85.00</strong>
+            </div>
+        </div>  
+    </section>
+
+    <section class="features" id="features">
+        <div class="land-wrap">
+            <div class="section-head">
+                <span class="kicker">Features</span>
+                <h2>Everything your baon needs</h2>
+                <p class="muted">Small tools that make ₱500 a day feel manageable.</p>
+            </div>
+            <div class="feature-grid">
+                @foreach (var f in Features)
+                {
+                    <article class="feature bg-@f.Color">
+                        <span class="feature-icon"><Icon Name="@f.Icon" Size="26" /></span>
+                        <h3>@f.Title</h3>
+                        <p>@f.Text</p>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="how land-wrap" id="how">
+        <div class="how-text">
+            <span class="kicker">How KOINU helps</span>
+            <h2>Three habits, one happy coin jar</h2>
+            <ol class="steps">
+                <li><span class="num bg-butter">1</span><div><strong>Set your baon</strong><p>Enter your daily allowance once. KOINU resets the count every morning.</p></div></li>
+                <li><span class="num bg-pink">2</span><div><strong>Log every peso</strong><p>Jeepney fare, lunch, printing: add each one as you spend it.</p></div></li>
+                <li><span class="num bg-lavender">3</span><div><strong>Save what's left</strong><p>Send the leftover to a goal and watch your stamp card fill up.</p></div></li>
+            </ol>
+        </div>
+        <div class="how-panel">
+            <div class="card">
+                <h3 class="card-title">Savings goals</h3>
+                <div class="mini-goal bg-pink"><div class="row-between"><span>New Phone</span><span class="muted small">₱750 / ₱1,500</span></div><ProgressBar Percent="50" OnWhite="true" /></div>
+                <div class="mini-goal bg-butter"><div class="row-between"><span>Emergency Fund</span><span class="muted small">₱2,000 / ₱5,000</span></div><ProgressBar Percent="40" OnWhite="true" /></div>
+                <div class="mini-goal bg-lavender"><div class="row-between"><span>School Supplies</span><span class="muted small">₱400 / ₱1,000</span></div><ProgressBar Percent="40" OnWhite="true" /></div>
+            </div>
+            <div class="card stamp-note"><Stamps Filled="5" Total="8" /><span>Every ₱100 saved fills a stamp.</span></div>
+        </div>
+    </section>
+
+    <section class="land-wrap cta-wrap">
+        <div class="cta">
+            <img src="img/koinu-logo.svg" width="110" height="110" alt="" />
+            <div class="cta-text">
+                <h2>Start your first stamp card today.</h2>
+                <p>Set up takes less than a minute. Your future self (and your headphones fund) will thank you.</p>
+            </div>
+            <div class="cta-buttons">
+                <a class="btn btn-primary" href="register">Get Started</a>
+                <a class="btn btn-secondary" href="login">Log In</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="land-footer">
+        <div class="land-wrap row-between">
+            <Logo Size="28" TextSize="18" Href="/" />
+            <span class="muted small">© 2026 KOINU · A student allowance and savings manager</span>
+        </div>
+    </footer>
+</div>
+
+@code {
+    private static readonly (int X, int Y)[] Coins =
+        [(92, 258), (134, 262), (176, 256), (112, 236), (156, 238), (96, 214), (136, 214), (178, 222), (118, 192), (160, 196)];
+
+    private record Feature(string Icon, string Color, string Title, string Text);
+
+    private static readonly Feature[] Features =
+    [
+        new("wallet", "butter", "Daily baon tracker", "Set your daily allowance and always see what's left for today."),
+        new("pencil", "pink", "Log expenses in seconds", "Tap Fare, Food, Printing or Supplies, type the amount, done."),
+        new("piggy", "lavender", "Savings goals", "Save for new a phone, shoes or an emergency fund, one goal at a time."),
+        new("swap", "butter", "Transfer & Auto-Save", "Move leftover pesos to a goal yourself, or let Auto-Save do it at night."),
+        new("clock", "pink", "Clear history", "Daily, weekly and monthly views with filters and search."),
+        new("alert", "lavender", "Overspending alerts", "A gentle warning when you go over, so tomorrow goes better."),
+    ];
+}

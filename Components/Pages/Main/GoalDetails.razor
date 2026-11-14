@@ -1,0 +1,116 @@
+@page "/savings/{Id}"
+@inherits AppPage
+@inject IGoalService Goals
+
+@* SAVINGS GOAL DETAILS. Owner: first-half UI.
+   Summary, progress, add money, edit, delete, contributions list. *@
+
+<PageTitle>@(_goal?.Name ?? "Goal") · KOINU</PageTitle>
+
+<SectionContent SectionName="page-title">
+    <h1 class="page-h1">Goal Details</h1>
+    <p class="page-date">@(_goal?.Name)</p>
+</SectionContent>
+
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else if (_goal is null)
+{
+    <div class="card">
+        <EmptyState Title="Goal not found" Body="It may have been deleted.">
+            <a class="btn btn-primary" href="savings">Back to My Savings</a>
+        </EmptyState>
+    </div>
+}
+else
+{
+    <a class="back-link" href="savings"><Icon Name="arrow-left" Size="16" /> My Savings</a>
+
+    <div class="two-col wide-left">
+        <section class="card goal-summary bg-@_goal.Color" aria-label="Goal summary">
+            <div class="goal-top">
+                <span class="goal-icon lg"><Icon Name="@_goal.Icon" Size="28" /></span>
+                <div>
+                    <h2>@_goal.Name</h2>
+                    @if (!string.IsNullOrEmpty(_goal.Description)) { <p class="muted small">@_goal.Description</p> }
+                </div>
+                <span class="goal-pct lg">@_goal.Percent%</span>
+            </div>
+            <div class="goal-amounts">
+                <span class="big-number">@Fmt.Peso(_goal.Saved)</span>
+                <span class="muted">of @Fmt.Peso(_goal.Target)</span>
+            </div>
+            <ProgressBar Percent="_goal.Percent" OnWhite="true" Label="@_goal.Name" />
+            <div class="stat-tiles">
+                <div class="tile"><span class="stat-label">Remaining</span><strong>@Fmt.Peso(_goal.Remaining)</strong></div>
+                <div class="tile"><span class="stat-label">Saved this week</span><strong>@Fmt.Peso(_thisWeek)</strong></div>
+                <div class="tile"><span class="stat-label">Deposits</span><strong>@_history.Count</strong></div>
+            </div>
+            <div class="goal-buttons">
+                <button type="button" class="btn btn-primary" @onclick="() => _addMoneyOpen = true">Add Money</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _editOpen = true"><Icon Name="edit" Size="16" /> Edit</button>
+                <button type="button" class="btn btn-danger" @onclick="() => _deleteOpen = true"><Icon Name="trash" Size="16" /> Delete</button>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-contrib">
+            <h2 id="h-contrib" class="card-title">Contributions</h2>
+            @if (_history.Count == 0)
+            {
+                <p class="muted small">No deposits yet. Add money or transfer from today's baon.</p>
+            }
+            <div class="tx-list">
+                @foreach (var t in _history)
+                {
+                    <TxItem Tx="t" ShowDate="true" OnClick="OpenDetail" />
+                }
+            </div>
+        </section>
+    </div>
+}
+
+<AddMoneyModal @bind-Open="_addMoneyOpen" Goal="_goal" OnSaved="ReloadAllAsync" />
+<GoalModal @bind-Open="_editOpen" Existing="_goal" OnSaved="ReloadAllAsync" />
+<TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="ReloadAllAsync" />
+<ConfirmDialog @bind-Open="_deleteOpen" Danger="true" Title="Delete this goal?" ConfirmText="Delete goal"
+               Message="The goal will be removed. Your past deposits stay in Transaction History."
+               OnConfirm="DeleteAsync" />
+
+@code {
+    /// <summary>The goal id from the address, e.g. /savings/goal-headphones</summary>
+    [Parameter] public string Id { get; set; } = "";
+
+    private Goal? _goal;
+    private List<Transaction> _history = [];
+    private decimal _thisWeek;
+    private bool _addMoneyOpen, _editOpen, _deleteOpen, _detailOpen;
+    private Transaction? _detail;
+    private string? _loadedId;
+
+    protected override async Task LoadAsync()
+    {
+        _loadedId = Id;
+        _goal = await Goals.GetAsync(Id);
+        if (_goal is null) return;
+        _history = await Goals.GetContributionsAsync(Id);
+        _thisWeek = _history.Where(t => t.Date >= DateTime.Today.AddDays(-6)).Sum(t => t.Amount);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Reload when going from one goal straight to another.
+        if (Ready && _loadedId != Id) await LoadAsync();
+    }
+
+    private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
+
+    private async Task DeleteAsync()
+    {
+        if (_goal is null) return;
+        await Goals.DeleteAsync(_goal.Id);
+        Toast.Success($"{_goal.Name} deleted");
+        Nav.NavigateTo("savings");
+    }
+}
