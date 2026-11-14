@@ -162,6 +162,7 @@
   .modal { width: 100%; border-radius: 28px 28px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); max-height: 92dvh; animation: sheet .22s ease-out; }
   .sheet-handle { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 12px; }
   .modal-actions { flex-direction: column-reverse; }
+    .modal-actions .btn { flex: none; width: 100%; }
   @keyframes sheet { from { transform: translateY(40px); opacity: .4; } }
 
   .chip-grid:not(.two-col) { display: grid; grid-template-columns: 1fr 1fr; }
