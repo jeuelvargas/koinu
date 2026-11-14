@@ -57,7 +57,8 @@
   .hero-piggy { width: 60px; height: 60px; }
   .savings-hero .stamp { width: 14px; height: 14px; }
   .savings-hero .stamps { gap: 4px; flex-wrap: nowrap; }
-  .stat-tiles { grid-template-columns: 1fr 1fr; }
+    .stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tile { padding: 8px 10px; font-size: 13px; }
   .goal-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .goal-grid.compact .goal-card { padding: 12px; }
   .goal-grid.compact .goal-amounts { flex-direction: column; gap: 0; }
