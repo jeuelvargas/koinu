@@ -52,7 +52,7 @@
     <nav class="tabbar" aria-label="Main navigation">
         <NavLink class="tab" href="dashboard"><Icon Name="home" /><span>Home</span></NavLink>
         <NavLink class="tab" href="expenses"><Icon Name="wallet" /><span>Expenses</span></NavLink>
-        <NavLink class="tab" href="savings"><Icon Name="piggy" /><span>Savings</span></NavLink>
+        <a class="tab @(InSavingsArea ? "active" : "")" href="savings"><Icon Name="piggy" /><span>Savings</span></a>
         <NavLink class="tab" href="history"><Icon Name="clock" /><span>History</span></NavLink>
         <NavLink class="tab" href="settings"><Icon Name="user" /><span>Profile</span></NavLink>
     </nav>
@@ -65,6 +65,16 @@
 
 @code {
     private bool _confirmLogout;
+    
+    // The Savings tab stays highlighted on My Savings, Goal Details and Savings Transfer.
+    private bool InSavingsArea
+    {
+        get
+        {
+            var path = Nav.ToBaseRelativePath(Nav.Uri);
+            return path.StartsWith("savings") || path.StartsWith("transfer");
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

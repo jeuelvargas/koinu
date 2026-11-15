@@ -1,23 +1,213 @@
 @page "/transfer"
 @inherits AppPage
+@inject IBudgetService Budget
+@inject IGoalService Goals
+@inject ISavingsTransferService Transfers
+@inject IProfileService Profile
+@inject IHistoryService History
 
-@*
-  ============================================================
-  PLACEHOLDER — OWNED BY MY TEAMMATE (second-half UI)
-  Replace everything in this file with the real Savings Transfer page.
-  Keep the first two lines (the @page address and @inherits AppPage).
-  ============================================================
-*@
+@* SAVINGS TRANSFER. Owner: second-half UI.
+   Move today's leftover allowance into a goal, Auto-Save setting, today's transfers. *@
 
 <PageTitle>Savings Transfer · KOINU</PageTitle>
 
 <SectionContent SectionName="page-title">
-    <h1 class="page-h1">Transfer to Savings</h1>
-    <p class="page-date">Coming soon</p>
+    <h1 class="page-h1">Savings Transfer</h1>
+    <p class="page-date">Move what's left of today's baon into a goal.</p>
 </SectionContent>
 
-<ComingSoon Page="Savings Transfer" Owner="the second-half UI teammate" />
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    if (_today.Overspent)
+    {
+        <div class="alert error" role="alert">
+            <Icon Name="alert" Size="20" />
+            <div>
+                <strong>Transfers are paused today</strong>
+                <p>You're over budget by @Fmt.Peso(-_today.Remaining), so transfers and Auto-Save will start again tomorrow.</p>
+            </div>
+        </div>
+    }
+
+    <div class="two-col wide-left">
+        <section class="card" aria-labelledby="h-move">
+            <h2 id="h-move" class="card-title">Move money to savings</h2>
+
+            <div class="balance-box @(_today.Overspent ? "over" : "")">
+                <span class="stat-label">Left from today's allowance</span>
+                <span class="balance-value">@Fmt.Peso(_today.Remaining)</span>
+            </div>
+
+            <div class="field">
+                <label for="t-amount">Amount (₱)</label>
+                <input id="t-amount" class="input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
+                       disabled="@_today.Overspent" @bind="_amount" @bind:event="oninput" />
+                @if (AmountHint is not null) { <span class="hint warn">@AmountHint</span> }
+            </div>
+
+            @if (!_today.Overspent && _today.Remaining > 0)
+            {
+                <div class="quick-row" role="group" aria-label="Quick amounts">
+                    @foreach (var q in QuickAmounts.Where(x => x <= _today.Remaining))
+                    {
+                        <button type="button" class="quick @(_amount == q ? "selected" : "")" @onclick="() => _amount = q">@Fmt.Short(q)</button>
+                    }
+                    <button type="button" class="quick @(_amount == _today.Remaining ? "selected" : "")" @onclick="() => _amount = _today.Remaining">
+                        All @Fmt.Short(_today.Remaining)
+                    </button>
+                </div>
+            }
+
+            <div class="field">
+                <span class="label">Choose a goal</span>
+                @if (_goals.Count == 0)
+                {
+                    <p class="muted small">You don't have a goal yet. <a class="link" href="savings">Create one on My Savings</a>.</p>
+                }
+                <div class="goal-pick" role="radiogroup" aria-label="Savings goal">
+                    @foreach (var g in _goals)
+                    {
+                        var selected = g.Id == _goalId;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" disabled="@_today.Overspent"
+                                class="pick bg-@g.Color @(selected ? "selected" : "")" @onclick="() => _goalId = g.Id">
+                            <span class="pick-icon"><Icon Name="@g.Icon" Size="16" /></span>
+                            <span class="pick-name">@g.Name</span>
+                            <span class="pick-amount">@Fmt.Short(g.Saved) / @Fmt.Short(g.Target)</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @if (_error is not null) { <p class="form-error" role="alert">@_error</p> }
+
+            <button type="button" class="btn btn-primary btn-block" disabled="@(!CanTransfer || _busy)" @onclick="TransferAsync">
+                <Icon Name="swap" Size="18" /> @TransferText
+            </button>
+        </section>
+
+        <div class="side-stack">
+            <section class="card bg-lavender" aria-labelledby="h-auto">
+                <div class="row-between">
+                    <h2 id="h-auto" class="card-title">Auto-Save</h2>
+                    <Toggle Value="User.AutoSaveEnabled" ValueChanged="AutoSaveChangedAsync" Disabled="@(_goals.Count == 0)" Label="Auto-Save" />
+                </div>
+                <p class="muted small">
+                    @if (_today.Overspent)
+                    {
+                        <text>Paused today because you're over budget.</text>
+                    }
+                    else
+                    {
+                        <text>Every night at 9:00 PM, KOINU moves your unspent allowance into this goal.</text>
+                    }
+                </p>
+                <div class="field no-margin">
+                    <label for="auto-goal">Auto-Save goal</label>
+                    <select id="auto-goal" class="input" value="@AutoGoalId" @onchange="AutoGoalChangedAsync" disabled="@(_goals.Count == 0)">
+                        @foreach (var g in _goals)
+                        {
+                            <option value="@g.Id">@g.Name</option>
+                        }
+                    </select>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-today-transfers">
+                <h2 id="h-today-transfers" class="card-title">Today's transfers</h2>
+                @if (_todayTransfers.Count == 0)
+                {
+                    <p class="muted small">No transfers yet today.</p>
+                }
+                else
+                {
+                    <div class="tx-list">
+                        @foreach (var t in _todayTransfers)
+                        {
+                            <TxItem Tx="t" OnClick="OpenDetail" />
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}
+
+<TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="ReloadAllAsync" />
 
 @code {
-    protected override Task LoadAsync() => Task.CompletedTask;
+    private static readonly decimal[] QuickAmounts = [50m, 100m, 200m];
+
+    private DaySummary _today = new(0, 0, 0);
+    private List<Goal> _goals = [];
+    private List<Transaction> _todayTransfers = [];
+    private decimal? _amount;
+    private string? _goalId;
+    private string? _error;
+    private bool _busy;
+    private bool _detailOpen;
+    private Transaction? _detail;
+
+    private bool CanTransfer =>
+        !_today.Overspent && _amount > 0m && _amount <= _today.Remaining && _goalId is not null;
+
+    private string? AmountHint =>
+        _amount > _today.Remaining && !_today.Overspent ? $"You only have {Fmt.Peso(_today.Remaining)} left today." : null;
+
+    private string TransferText => CanTransfer ? $"Transfer {Fmt.Peso(_amount ?? 0)}" : "Transfer";
+
+    private string? AutoGoalId => User.AutoSaveGoalId ?? _goals.FirstOrDefault()?.Id;
+
+    protected override async Task LoadAsync()
+    {
+        _today = await Budget.GetTodaySummaryAsync();
+        _goals = await Goals.GetAllAsync();
+
+        // Pick the Auto-Save goal (or the first goal) the first time.
+        if (_goalId is null || _goals.All(g => g.Id != _goalId))
+            _goalId = AutoGoalId;
+
+        var today = await History.GetRangeAsync(DateTime.Today, DateTime.Today);
+        _todayTransfers = today
+            .Where(t => t.Type == TransactionType.Savings && t.Source != SavingsSource.AddMoney)
+            .ToList();
+    }
+
+    private async Task TransferAsync()
+    {
+        _error = null;
+        if (!CanTransfer || _goalId is null || _amount is null) return;
+
+        _busy = true;
+        var amount = _amount.Value;
+        var result = await Transfers.TransferAsync(_goalId, amount);
+        _busy = false;
+        if (!result.Success) { _error = result.Error; return; }
+
+        var goalName = _goals.FirstOrDefault(g => g.Id == _goalId)?.Name ?? "your goal";
+        Toast.Success($"{Fmt.Peso(amount)} moved to {goalName}");
+        _amount = null;
+        await ReloadAllAsync();
+    }
+
+    private async Task AutoSaveChangedAsync(bool on)
+    {
+        var result = await Profile.SetAutoSaveAsync(on, AutoGoalId);
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not update Auto-Save."); return; }
+        Toast.Success(on ? "Auto-Save is on" : "Auto-Save is off");
+        await ReloadAllAsync();
+    }
+
+    private async Task AutoGoalChangedAsync(ChangeEventArgs e)
+    {
+        var result = await Profile.SetAutoSaveAsync(User.AutoSaveEnabled, e.Value?.ToString());
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not update Auto-Save."); return; }
+        Toast.Success("Auto-Save goal updated");
+        await ReloadAllAsync();
+    }
+
+    private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
 }
