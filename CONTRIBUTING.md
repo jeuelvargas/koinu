@@ -18,7 +18,7 @@ koinu/
 │   ├── Pages/
 │   │   ├── Public/            Landing, Login, Register, NotFound
 │   │   └── Main/              Dashboard, Expenses, Savings, GoalDetails (first half)
-│   │                          Transfer, History, Settings (second half, placeholders now)
+│   │                          Transfer, History, Settings (second half)
 │   └── Shared/                Reusable UI: Modal, ConfirmDialog, ExpenseModal, GoalModal,
 │                              CategoryModal, AddMoneyModal, TransactionDetailModal,
 │                              CategoryPicker, TxItem, ProgressBar, Stamps, Icon, Logo, ...
@@ -41,7 +41,7 @@ koinu/
 | Landing, Login, Register | `Components/Pages/Public/*`, `wwwroot/css/pages/landing.css`, `auth.css` | First-half UI |
 | Dashboard, Daily Expenses | `Pages/Main/Dashboard.razor`, `Expenses.razor`, `css/pages/dashboard.css`, `expenses.css` | First-half UI |
 | My Savings, Goal Details | `Pages/Main/Savings.razor`, `GoalDetails.razor`, `css/pages/savings.css` | First-half UI |
-| Transfer, History, Settings | `Pages/Main/Transfer.razor`, `History.razor`, `Settings.razor`, new `css/pages/*.css` | Second-half UI |
+| Transfer, History, Settings | `Pages/Main/Transfer.razor`, `History.razor`, `Settings.razor`, `css/pages/transfer.css`, `history.css`, `settings.css`, `Shared/Toggle.razor` | Second-half UI |
 | Shared look | `Components/Shared/*`, `Components/Layout/*`, `css/tokens.css`, `base.css`, `components.css`, `layout.css` | Everyone: ask in the group chat before changing |
 | Data | `Services/Contracts/*`, `Models/*` | UI + backend agree together |
 | Backend + database | New folder `Services/Mongo/` (or similar), `Program.cs` service lines | Backend + database team |
@@ -82,6 +82,9 @@ To connect MongoDB:
 | `ITransactionService` | `GetTodayExpensesAsync`, `GetRecentAsync`, `AddExpenseAsync`, `UpdateExpenseAsync`, `DeleteAsync` | Dashboard, Daily Expenses, pop-ups |
 | `ICategoryService` | `GetAllAsync`, `CreateAsync` | Category chips, New category pop-up |
 | `IGoalService` | `GetAllAsync`, `GetAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`, `AddMoneyAsync`, `GetContributionsAsync` | My Savings, Goal Details, Dashboard |
+| `ISavingsTransferService` | `TransferAsync` (from today's remaining allowance into a goal) | Savings Transfer |
+| `IHistoryService` | `GetRangeAsync(from, to)` | Transaction History, Savings Transfer |
+| `IProfileService` | `UpdateProfileAsync`, `SetAutoSaveAsync`, `ChangePasswordAsync` | Settings, Savings Transfer |
 
 **Rules the backend should keep** (the UI already assumes them):
 
@@ -91,7 +94,10 @@ To connect MongoDB:
 - Built-in categories: Fare (bus, lavender), Food / Snacks (utensils, butter), Printing (printer, pink), Supplies (pencil, mint).
 - Deleting a savings deposit takes the money back out of its goal.
 
-The second-half pages will need extra methods (for example `GetRangeAsync` for History, `TransferAsync` for Transfer, `UpdateProfileAsync` for Settings). Add them to the interfaces **and** the mock classes so the app keeps building.
+The second-half mock services are in `Services/Mock/MockSecondHalfServices.cs`. If you add a method to any interface, add it to the mock class too so the app keeps building.
+
+- A transfer must fail when the student is overspent or the amount is more than what's left today.
+- Auto-Save (nightly at 9:00 PM) is a backend job: move today's remaining allowance into `AutoSaveGoalId` with Source = AutoSave, skipped when overspent.
 
 ## 5. Design rules
 
