@@ -1,23 +1,197 @@
 @page "/history"
 @inherits AppPage
+@inject IHistoryService HistoryData
+@inject ICategoryService CategoryService
 
-@*
-  ============================================================
-  PLACEHOLDER — OWNED BY MY TEAMMATE (second-half UI)
-  Replace everything in this file with the real Transaction History page.
-  Keep the first two lines (the @page address and @inherits AppPage).
-  ============================================================
-*@
+@* TRANSACTION HISTORY. Owner: second-half UI.
+   Period tabs, totals, search + filters, list grouped by day, details / edit / delete. *@
 
 <PageTitle>Transaction History · KOINU</PageTitle>
 
 <SectionContent SectionName="page-title">
     <h1 class="page-h1">Transaction History</h1>
-    <p class="page-date">Coming soon</p>
+    <p class="page-date">@RangeText</p>
 </SectionContent>
 
-<ComingSoon Page="Transaction History" Owner="the second-half UI teammate" />
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    <div class="period-tabs" role="tablist" aria-label="Period">
+        @foreach (var p in Periods)
+        {
+            <button type="button" role="tab" aria-selected="@(p == _period ? "true" : "false")"
+                    class="@(p == _period ? "active" : "")" @onclick="() => SetPeriodAsync(p)">@p</button>
+        }
+    </div>
+
+    <div class="history-totals">
+        <div class="summary bg-pink">
+            <span class="stat-label">Spent</span>
+            <span class="summary-value">@Fmt.Peso(TotalSpent)</span>
+        </div>
+        <div class="summary bg-lavender">
+            <span class="stat-label">Saved</span>
+            <span class="summary-value">@Fmt.Peso(TotalSaved)</span>
+        </div>
+        <div class="summary bg-butter">
+            <span class="stat-label">Transactions</span>
+            <span class="summary-value">@_all.Count</span>
+        </div>
+    </div>
+
+    <div class="filters">
+        <label class="search">
+            <Icon Name="search" Size="18" />
+            <input type="search" placeholder="Search transactions" aria-label="Search transactions" @bind="_search" @bind:event="oninput" />
+        </label>
+        <select class="input" aria-label="Type" @bind="_type">
+            <option value="all">All types</option>
+            <option value="Expense">Expenses</option>
+            <option value="Savings">Savings</option>
+        </select>
+        <select class="input" aria-label="Category" @bind="_category">
+            <option value="all">All categories</option>
+            @foreach (var c in _categories)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+            <option value="savings">Savings</option>
+        </select>
+        @if (IsFiltered)
+        {
+            <button type="button" class="link clear-btn" @onclick="ClearFilters">Clear filters</button>
+        }
+    </div>
+
+    <section class="card" aria-label="Transactions">
+        @if (_all.Count == 0)
+        {
+            <EmptyState Title="No transactions yet" Body="@($"Nothing recorded for {PeriodNoun}. Add an expense to get started.")">
+                <a class="btn btn-primary" href="expenses">Go to Daily Expenses</a>
+            </EmptyState>
+        }
+        else
+        {
+            var groups = Filtered.GroupBy(t => t.Date.Date).ToList();
+            if (groups.Count == 0)
+            {
+                <EmptyState Title="No results" Body="No transactions match your search or filters.">
+                    <button type="button" class="btn btn-secondary" @onclick="ClearFilters">Clear filters</button>
+                </EmptyState>
+            }
+            else
+            {
+                foreach (var day in groups)
+                {
+                    <div class="day-group">
+                        <div class="day-head">
+                            <span class="day-name">@DayLabel(day.Key)</span>
+                            <span class="muted small">@DayTotals(day)</span>
+                        </div>
+                        <div class="tx-list">
+                            @foreach (var t in day)
+                            {
+                                <TxItem Tx="t" OnClick="OpenDetail" />
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        }
+    </section>
+}
+
+<TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="ReloadAllAsync" OnEdit="OpenEdit" />
+<ExpenseModal @bind-Open="_editOpen" Existing="_editing" OnSaved="ReloadAllAsync" />
 
 @code {
-    protected override Task LoadAsync() => Task.CompletedTask;
+    private static readonly string[] Periods = ["Today", "7 days", "This month", "All"];
+
+    private string _period = "7 days";
+    private List<Transaction> _all = [];
+    private List<Category> _categories = [];
+    private string _search = "";
+    private string _type = "all";
+    private string _category = "all";
+
+    private bool _detailOpen, _editOpen;
+    private Transaction? _detail, _editing;
+
+    private DateTime From => _period switch
+    {
+        "Today" => DateTime.Today,
+        "7 days" => DateTime.Today.AddDays(-6),
+        "This month" => new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1),
+        _ => DateTime.MinValue
+    };
+
+    private string RangeText => _period switch
+    {
+        "Today" => $"Today · {DateTime.Today:MMMM d, yyyy}",
+        "7 days" => $"Last 7 days · {From:MMM d} – {DateTime.Today:MMM d}",
+        "This month" => $"This month · {DateTime.Today:MMMM yyyy}",
+        _ => "All transactions"
+    };
+
+    private string PeriodNoun => _period switch
+    {
+        "Today" => "today",
+        "7 days" => "the last 7 days",
+        "This month" => "this month",
+        _ => "any day"
+    };
+
+    private decimal TotalSpent => _all.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
+    private decimal TotalSaved => _all.Where(t => t.Type == TransactionType.Savings).Sum(t => t.Amount);
+
+    private bool IsFiltered => !string.IsNullOrWhiteSpace(_search) || _type != "all" || _category != "all";
+
+    private List<Transaction> Filtered => _all
+        .Where(t => _type == "all" || t.Type.ToString() == _type)
+        .Where(t => _category == "all" || t.CategoryId == _category)
+        .Where(t => string.IsNullOrWhiteSpace(_search)
+                    || t.Title.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                    || t.CategoryName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                    || (t.GoalName ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override async Task LoadAsync()
+    {
+        _all = await HistoryData.GetRangeAsync(From, DateTime.Today);
+        _categories = await CategoryService.GetAllAsync();
+    }
+
+    private async Task SetPeriodAsync(string period)
+    {
+        _period = period;
+        await LoadAsync();
+    }
+
+    private void ClearFilters()
+    {
+        _search = "";
+        _type = "all";
+        _category = "all";
+    }
+
+    private static string DayLabel(DateTime day) =>
+        day == DateTime.Today ? "Today"
+        : day == DateTime.Today.AddDays(-1) ? "Yesterday"
+        : day.ToString("ddd, MMM d");
+
+    private static string DayTotals(IEnumerable<Transaction> items)
+    {
+        var spent = items.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
+        var saved = items.Where(t => t.Type == TransactionType.Savings).Sum(t => t.Amount);
+        var parts = new List<string>();
+        if (spent > 0) parts.Add($"Spent {Fmt.Peso(spent)}");
+        if (saved > 0) parts.Add($"Saved {Fmt.Peso(saved)}");
+        return string.Join(" · ", parts);
+    }
+
+    private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
+    private void OpenEdit(Transaction t) { _editing = t; _editOpen = true; }
 }

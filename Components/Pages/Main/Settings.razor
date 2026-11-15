@@ -1,23 +1,197 @@
 @page "/settings"
 @inherits AppPage
+@inject IProfileService Profile
+@inject IGoalService Goals
+@inject IAuthService Auth
 
-@*
-  ============================================================
-  PLACEHOLDER — OWNED BY MY TEAMMATE (second-half UI)
-  Replace everything in this file with the real Settings / Profile page.
-  Keep the first two lines (the @page address and @inherits AppPage).
-  ============================================================
-*@
+@* SETTINGS / PROFILE. Owner: second-half UI.
+   Profile + allowance (edit pop-up), Auto-Save, change password, logout. *@
 
-<PageTitle>Settings / Profile · KOINU</PageTitle>
+<PageTitle>Settings · KOINU</PageTitle>
 
 <SectionContent SectionName="page-title">
     <h1 class="page-h1">Settings / Profile</h1>
-    <p class="page-date">Coming soon</p>
+    <p class="page-date">Your account, allowance and Auto-Save.</p>
 </SectionContent>
 
-<ComingSoon Page="Settings / Profile" Owner="the second-half UI teammate" />
+@if (!Ready)
+{
+    <div class="page-loading">Loading…</div>
+}
+else
+{
+    <div class="settings-grid">
+        <div class="settings-col">
+        <section class="card bg-lavender" aria-label="Profile">
+            <div class="profile-top">
+                <span class="avatar xl" aria-hidden="true">@User.Initial</span>
+                <div class="profile-text">
+                    <h2>@User.FullName</h2>
+                    <p class="muted small">@User.Email</p>
+                </div>
+            </div>
+            <div class="allowance-pill">
+                <span class="stat-label">Default daily allowance</span>
+                <strong>@Fmt.Peso(User.DailyAllowance)</strong>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" @onclick="OpenEdit"><Icon Name="edit" Size="16" /> Edit Profile</button>
+        </section>
+
+        <section class="card bg-mint" aria-labelledby="h-autosave">
+            <div class="row-between">
+                <h2 id="h-autosave" class="card-title">Auto-Save</h2>
+                <Toggle Value="User.AutoSaveEnabled" ValueChanged="AutoSaveChangedAsync" Disabled="@(_goals.Count == 0)" Label="Auto-Save" />
+            </div>
+            <p class="muted small">Every night at 9:00 PM, your unspent allowance moves into this goal.</p>
+            <div class="field no-margin">
+                <label for="s-goal">Default savings goal</label>
+                <select id="s-goal" class="input" value="@AutoGoalId" @onchange="AutoGoalChangedAsync" disabled="@(_goals.Count == 0)">
+                    @foreach (var g in _goals)
+                    {
+                        <option value="@g.Id">@g.Name</option>
+                    }
+                </select>
+                @if (_goals.Count == 0) { <span class="hint">Create a savings goal first on My Savings.</span> }
+            </div>
+        </section>
+        </div>
+
+        <div class="settings-col">
+        <section class="card" aria-labelledby="h-password">
+            <h2 id="h-password" class="card-title">Change password</h2>
+            <div class="field">
+                <label for="pw-current">Current password</label>
+                <PasswordInput Id="pw-current" @bind-Value="_pwCurrent" />
+            </div>
+            <div class="field">
+                <label for="pw-new">New password</label>
+                <PasswordInput Id="pw-new" @bind-Value="_pwNew" AutoComplete="new-password" />
+                <span class="hint">At least 8 characters.</span>
+            </div>
+            <div class="field">
+                <label for="pw-confirm">Confirm new password</label>
+                <PasswordInput Id="pw-confirm" @bind-Value="_pwConfirm" AutoComplete="new-password" />
+            </div>
+            @if (_pwError is not null) { <p class="form-error" role="alert">@_pwError</p> }
+            <button type="button" class="btn btn-secondary btn-block" disabled="@_busy" @onclick="ChangePasswordAsync">Update password</button>
+        </section>
+
+        <section class="card logout-card" aria-labelledby="h-logout">
+            <div>
+                <h2 id="h-logout" class="card-title">Log out</h2>
+                <p class="muted small">You'll need your email and password to log back in.</p>
+            </div>
+            <button type="button" class="btn btn-danger" @onclick="() => _logoutOpen = true"><Icon Name="logout" Size="18" /> Logout</button>
+        </section>
+        </div>
+    </div>
+}
+
+<Modal @bind-Open="_editOpen" Title="Edit profile">
+    <div class="field">
+        <label for="p-name">Full name</label>
+        <input id="p-name" class="input" maxlength="60" @bind="_name" />
+    </div>
+    <div class="field">
+        <label for="p-email">Email address</label>
+        <input id="p-email" class="input" type="email" @bind="_email" />
+    </div>
+    <div class="field">
+        <label for="p-allowance">Default daily allowance (₱)</label>
+        <input id="p-allowance" class="input" type="number" inputmode="decimal" min="1" step="0.01" @bind="_allowance" />
+    </div>
+    @if (_profileError is not null) { <p class="form-error" role="alert">@_profileError</p> }
+    <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" @onclick="() => _editOpen = false">Cancel</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveProfileAsync">Save changes</button>
+    </div>
+</Modal>
+
+<ConfirmDialog @bind-Open="_logoutOpen" Danger="true" Title="Log out of KOINU?" ConfirmText="Logout"
+               Message="You can log back in anytime. Your expenses and savings are saved." OnConfirm="LogoutAsync" />
 
 @code {
-    protected override Task LoadAsync() => Task.CompletedTask;
+    private List<Goal> _goals = [];
+
+    private bool _editOpen, _logoutOpen, _busy;
+    private string _name = "", _email = "";
+    private decimal? _allowance;
+    private string? _profileError;
+
+    private string _pwCurrent = "", _pwNew = "", _pwConfirm = "";
+    private string? _pwError;
+
+    private string? AutoGoalId => User.AutoSaveGoalId ?? _goals.FirstOrDefault()?.Id;
+
+    protected override async Task LoadAsync()
+    {
+        _goals = await Goals.GetAllAsync();
+    }
+
+    private void OpenEdit()
+    {
+        _name = User.FullName;
+        _email = User.Email;
+        _allowance = User.DailyAllowance;
+        _profileError = null;
+        _editOpen = true;
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        _profileError = null;
+        if (string.IsNullOrWhiteSpace(_name)) { _profileError = "Please enter your name."; return; }
+        if (!_email.Contains('@')) { _profileError = "Please enter a valid email."; return; }
+        if (_allowance is null or <= 0m) { _profileError = "Enter a daily allowance greater than ₱0."; return; }
+
+        _busy = true;
+        var result = await Profile.UpdateProfileAsync(new ProfileInput
+        {
+            FullName = _name, Email = _email, DailyAllowance = _allowance.Value
+        });
+        _busy = false;
+        if (!result.Success) { _profileError = result.Error; return; }
+
+        _editOpen = false;
+        Toast.Success("Profile updated");
+        await ReloadAllAsync();
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        _pwError = null;
+        if (string.IsNullOrEmpty(_pwCurrent)) { _pwError = "Enter your current password."; return; }
+        if (_pwNew.Length < 8) { _pwError = "Your new password needs at least 8 characters."; return; }
+        if (_pwNew != _pwConfirm) { _pwError = "The new passwords do not match."; return; }
+
+        _busy = true;
+        var result = await Profile.ChangePasswordAsync(_pwCurrent, _pwNew);
+        _busy = false;
+        if (!result.Success) { _pwError = result.Error; return; }
+
+        _pwCurrent = _pwNew = _pwConfirm = "";
+        Toast.Success("Password updated");
+    }
+
+    private async Task AutoSaveChangedAsync(bool on)
+    {
+        var result = await Profile.SetAutoSaveAsync(on, AutoGoalId);
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not update Auto-Save."); return; }
+        Toast.Success(on ? "Auto-Save is on" : "Auto-Save is off");
+        await ReloadAllAsync();
+    }
+
+    private async Task AutoGoalChangedAsync(ChangeEventArgs e)
+    {
+        var result = await Profile.SetAutoSaveAsync(User.AutoSaveEnabled, e.Value?.ToString());
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not update Auto-Save."); return; }
+        Toast.Success("Default savings goal updated");
+        await ReloadAllAsync();
+    }
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/", forceLoad: true);
+    }
 }
