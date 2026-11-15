@@ -3,6 +3,7 @@
 @inject AppState State
 @inject IAuthService Auth
 @inject NavigationManager Nav
+@inject ThemeService Theme
 
 @*
   APP SHELL used by every signed-in page (mine and my teammate's):
@@ -40,6 +41,10 @@
                 <SectionOutlet SectionName="page-title" />
             </div>
             <div class="topbar-actions">
+                <button type="button" class="icon-btn" aria-label="@(Theme.IsDark ? "Switch to light mode" : "Switch to dark mode")"
+                        title="@(Theme.IsDark ? "Light mode" : "Dark mode")" @onclick="Theme.ToggleAsync">
+                    <Icon Name="@(Theme.IsDark ? "sun" : "moon")" Size="18" />
+                </button>
                 <a class="avatar" href="settings" aria-label="Profile">@(State.User?.Initial ?? "?")</a>
             </div>
         </header>
@@ -65,7 +70,7 @@
 
 @code {
     private bool _confirmLogout;
-    
+
     // The Savings tab stays highlighted on My Savings, Goal Details and Savings Transfer.
     private bool InSavingsArea
     {
@@ -79,6 +84,7 @@
     protected override async Task OnInitializedAsync()
     {
         State.Changed += OnStateChanged;
+        Theme.Changed += OnStateChanged;
         await State.EnsureLoadedAsync();
     }
 
@@ -90,5 +96,15 @@
 
     private void OnStateChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => State.Changed -= OnStateChanged;
+    // Load the saved light/dark choice once the page is in the browser.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Theme.LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        State.Changed -= OnStateChanged;
+        Theme.Changed -= OnStateChanged;
+    }
 }

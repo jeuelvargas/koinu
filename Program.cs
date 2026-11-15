@@ -31,6 +31,7 @@ builder.Services.AddScoped<IProfileService, MockProfileService>();
 // UI helpers (one per browser tab)
 builder.Services.AddScoped<AppState>();
 builder.Services.AddScoped<ToastService>();
+builder.Services.AddScoped<ThemeService>();
 
 var app = builder.Build();
 

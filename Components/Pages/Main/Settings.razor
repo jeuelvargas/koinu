@@ -3,6 +3,8 @@
 @inject IProfileService Profile
 @inject IGoalService Goals
 @inject IAuthService Auth
+@inject ThemeService Theme
+@implements IDisposable
 
 @* SETTINGS / PROFILE. Owner: second-half UI.
    Profile + allowance (edit pop-up), Auto-Save, change password, logout. *@
@@ -53,6 +55,14 @@ else
                 </select>
                 @if (_goals.Count == 0) { <span class="hint">Create a savings goal first on My Savings.</span> }
             </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-appearance">
+            <div class="row-between">
+                <h2 id="h-appearance" class="card-title">Dark mode</h2>
+                <Toggle Value="Theme.IsDark" ValueChanged="Theme.SetDarkAsync" Label="Dark mode" />
+            </div>
+            <p class="muted small">Easier on the eyes at night. You can also switch with the moon button at the top.</p>
         </section>
         </div>
 
@@ -126,7 +136,13 @@ else
     protected override async Task LoadAsync()
     {
         _goals = await Goals.GetAllAsync();
+        Theme.Changed -= OnThemeChanged;
+        Theme.Changed += OnThemeChanged;
     }
+
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.Changed -= OnThemeChanged;
 
     private void OpenEdit()
     {
