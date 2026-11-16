@@ -30,7 +30,7 @@
 .goals-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .view-toggle { display: inline-flex; background: var(--white); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
 .view-toggle button { border: 0; background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.view-toggle button.active { background: var(--primary); color: var(--white); }
+.view-toggle button.active { background: var(--primary); color: var(--on-primary); }
 
 /* Compact cards: 3 per row, smaller text, one button (tap the card for details) */
 .goal-grid.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }

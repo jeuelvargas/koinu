@@ -1,0 +1,55 @@
+/* =========================================================
+   DARK MODE
+   Turned on by <html data-theme="dark"> (see wwwroot/js/theme.js).
+   Most of the work is giving each color token a dark version;
+   the rules at the bottom fix the few places that use fixed colors.
+   ========================================================= */
+
+/* Text on purple buttons / active tabs (white in light mode) */
+:root { --on-primary: #FFFFFF; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;            /* dark scrollbars and form controls */
+
+  /* Brand: lighter purple so it stays readable on a dark background */
+  --primary: #B9A4F0;
+  --primary-dark: #D2C4F7;
+  --on-primary: #1E1729;         /* dark text on the light-purple buttons */
+
+  /* Tints become deep versions of the same hues */
+  --lavender: #2D2541;
+  --butter: #3A321C;
+  --pink: #3E2532;
+  --mint: #1E3528;
+  --softred: #48232B;
+
+  /* Neutrals */
+  --charcoal: #EEE8F5;           /* text */
+  --muted: #A9A1B6;              /* secondary text */
+  --cream: #0D0B11;              /* page background */
+  --white: #211C2A;              /* cards */
+  --border: #352E41;
+
+  --danger: #F28BA0;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+
+/* Places that use a fixed color instead of a token */
+:root[data-theme="dark"] .input::placeholder { color: #7C7489; }
+:root[data-theme="dark"] .checkbox .box,
+:root[data-theme="dark"] .stamp { border-color: #4A4256; }
+:root[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, .6); }
+:root[data-theme="dark"] .land-nav { background: rgba(13, 11, 17, .9); }
+:root[data-theme="dark"] .btn-danger:hover:not(:disabled) { background: #5A2A34; }
+:root[data-theme="dark"] .toggle { background: #4A4256; }
+:root[data-theme="dark"] .toggle.on { background: var(--primary); }
+:root[data-theme="dark"] .toggle-knob { background: #FFFFFF; }
+:root[data-theme="dark"] .avatar { background: var(--primary); color: var(--on-primary); }
+:root[data-theme="dark"] .avatar.xl { background: var(--white); color: var(--primary); }
+:root[data-theme="dark"] .bg-rose { background: #5C3149 !important; }
+:root[data-theme="dark"] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23B9A4F0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Smooth switch between light and dark */
+body, .card, .sidebar, .topbar, .input, .btn, .chip, .tx-item { transition: background-color .2s, color .2s, border-color .2s; }

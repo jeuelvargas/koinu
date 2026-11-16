@@ -19,8 +19,8 @@
 }
 .nav-item .icon { color: var(--primary); }
 .nav-item:hover { background: var(--cream); }
-.nav-item.active { background: var(--primary); color: var(--white); }
-.nav-item.active .icon { color: var(--white); }
+.nav-item.active { background: var(--primary); color: var(--on-primary); }
+.nav-item.active .icon { color: var(--on-primary); }
 .nav-logout, .nav-logout .icon { color: var(--danger); }
 .sidebar-spacer { flex: 1; }
 .tip { background: var(--butter); border-radius: 14px; padding: 14px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }

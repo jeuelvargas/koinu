@@ -13,7 +13,7 @@
 }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
-.btn-primary { background: var(--primary); color: var(--white); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
 .btn-secondary { background: var(--white); color: var(--primary); border-color: var(--primary); }
 .btn-secondary:hover:not(:disabled) { background: var(--lavender); }
@@ -65,7 +65,7 @@ select.input:disabled { cursor: not-allowed; opacity: .6; }
 .checkbox { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; position: relative; }
 .checkbox input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .checkbox .box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #cfc6dc; display: grid; place-items: center; color: transparent; background: var(--white); }
-.checkbox input:checked + .box { background: var(--primary); border-color: var(--primary); color: var(--white); }
+.checkbox input:checked + .box { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .checkbox input:focus-visible + .box { outline: 3px solid var(--rose); outline-offset: 2px; }
 
 .alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 500; margin-bottom: 14px; }
