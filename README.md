@@ -24,7 +24,7 @@ Demo login: any email + a password of 8 or more characters.
 |---|---|---|---|
 | First-half UI | Landing, Login, Register, Dashboard, Daily Expenses, My Savings, Goal Details (+ pop-ups, app shell) | First-half UI developer | Done with sample data |
 | Second-half UI | Savings Transfer, Transaction History, Settings / Profile | Second-half UI developer | Done with sample data |
-| Backend | Real services for the interfaces in `Services/Contracts` | Backend developers | Not started |
+| Backend | Real services for the interfaces in `Services/Contracts` | Backend developers | Almost done |
 | Database | MongoDB collections + connection | Database developer | Not started |
 
 Read **CONTRIBUTING.md** before you change anything. It explains the folders, who owns which file, and how the backend plugs in.
