@@ -4,6 +4,7 @@ namespace Koinu.Models;
 public class Goal
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string UserId { get; set; } = "";
     public string Name { get; set; } = "";
     public string Icon { get; set; } = "star";
     public string Color { get; set; } = "lavender";

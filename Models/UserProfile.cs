@@ -10,6 +10,11 @@ public class UserProfile
     public bool AutoSaveEnabled { get; set; }
     public string? AutoSaveGoalId { get; set; }
 
+    public string PasswordHash { get; set; } = "";
+    public string? LastAutoSaveDatePh { get; set; }
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LockoutEndUtc { get; set; }
+
     /// <summary>First letter for the round avatar, e.g. "R".</summary>
     public string Initial => string.IsNullOrWhiteSpace(FullName) ? "?" : FullName.Trim()[..1].ToUpperInvariant();
 

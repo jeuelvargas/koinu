@@ -1,0 +1,68 @@
+using MongoDB.Driver;
+using Koinu.Models;
+using Koinu.Services.Contracts;
+using Koinu.Services.Mongo;
+
+namespace Koinu.Services.Repositories;
+
+public class MongoCategoryService : ICategoryService
+{
+    private readonly MongoDbContext _db;
+    private readonly IUserService _userService;
+
+    public MongoCategoryService(MongoDbContext db, IUserService userService)
+    {
+        _db = db;
+        _userService = userService;
+    }
+
+    public async Task<List<Category>> GetAllAsync()
+    {
+        if (!_db.IsConnected) return GetBuiltInCategories();
+
+        var hasBuiltIns = await _db.Categories.Find(c => c.IsDefault).AnyAsync();
+        if (!hasBuiltIns)
+        {
+            await _db.Categories.InsertManyAsync(GetBuiltInCategories());
+        }
+
+        var user = await _userService.GetCurrentUserAsync();
+        var userId = user?.Id ?? string.Empty;
+
+        var list = await _db.Categories
+            .Find(c => c.IsDefault || c.UserId == userId)
+            .ToListAsync();
+
+        return list
+            .OrderByDescending(c => c.IsDefault)
+            .ThenBy(c => c.Name)
+            .ToList();
+    }
+
+    public async Task<ServiceResult<Category>> CreateAsync(string name, string icon, string color)
+    {
+        var user = await _userService.GetCurrentUserAsync();
+        if (user is null || !_db.IsConnected)
+            return ServiceResult<Category>.Fail("Not logged in.");
+
+        var category = new Category
+        {
+            UserId = user.Id,
+            Name = name.Trim(),
+            Icon = icon,
+            Color = color,
+            IsDefault = false
+        };
+
+        await _db.Categories.InsertOneAsync(category);
+        return ServiceResult<Category>.Ok(category);
+    }
+
+    private static List<Category> GetBuiltInCategories() =>
+    [
+        new() { Name = "Fare", Icon = "bus", Color = "lavender", IsDefault = true },
+        new() { Name = "Food / Snacks", Icon = "utensils", Color = "butter", IsDefault = true },
+        new() { Name = "Printing", Icon = "printer", Color = "pink", IsDefault = true },
+        new() { Name = "Supplies", Icon = "pencil", Color = "mint", IsDefault = true }
+    ];
+}
