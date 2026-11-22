@@ -7,6 +7,11 @@
     <RootNamespace>Koinu</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+  </ItemGroup>
+
   <!--
     UI phase: no extra packages are needed.
     Backend/database team: add MongoDB here later with

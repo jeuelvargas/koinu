@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject AppState State
 @inject IAuthService Auth
+@inject IUserService UserService
 @inject NavigationManager Nav
 @inject ThemeService Theme
 
@@ -99,7 +100,20 @@
     // Load the saved light/dark choice once the page is in the browser.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await Theme.LoadAsync();
+        if (firstRender){
+            await Theme.LoadAsync();
+
+            var user = await UserService.GetCurrentUserAsync();
+            if (user is null)
+            {
+                Nav.NavigateTo("/", replace: true);
+                return;
+            }
+
+            // Refresh AppState in case the session was restored from ProtectedLocalStorage
+            await State.EnsureLoadedAsync();
+            StateHasChanged();
+        }
     }
 
     public void Dispose()

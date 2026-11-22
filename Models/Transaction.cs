@@ -17,6 +17,7 @@ public enum SavingsSource
 public class Transaction
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+   public string UserId { get; set; } = "";
     public TransactionType Type { get; set; }
     public decimal Amount { get; set; }
 

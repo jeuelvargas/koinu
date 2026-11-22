@@ -4,6 +4,7 @@ namespace Koinu.Models;
 public class Category
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+   public string UserId { get; set; } = "";
     public string Name { get; set; } = "";
     /// <summary>Icon name from Components/Shared/Icon.razor, e.g. "coffee".</summary>
     public string Icon { get; set; } = "tag";

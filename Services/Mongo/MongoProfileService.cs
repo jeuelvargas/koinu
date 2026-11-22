@@ -1,0 +1,71 @@
+using MongoDB.Driver;
+using Koinu.Models;
+using Koinu.Services;
+using Koinu.Services.Contracts;
+using Koinu.Services.Mongo;
+
+namespace Koinu.Services.Repositories;
+
+public class MongoProfileService : IProfileService
+{
+    private readonly MongoDbContext _db;
+    private readonly IUserService _userService;
+    private readonly AppState _appState;
+
+    public MongoProfileService(MongoDbContext db, IUserService userService, AppState appState)
+    {
+        _db = db;
+        _userService = userService;
+        _appState = appState;
+    }
+
+    public async Task<ServiceResult> UpdateProfileAsync(ProfileInput input)
+    {
+        var user = await _userService.GetCurrentUserAsync();
+        if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
+
+        var normalizedEmail = input.Email.Trim().ToLowerInvariant();
+        var emailTaken = await _db.Users
+            .Find(u => u.Email == normalizedEmail && u.Id != user.Id)
+            .AnyAsync();
+        if (emailTaken) return ServiceResult.Fail("Email is already in use.");
+
+        var update = Builders<UserProfile>.Update
+            .Set(u => u.FullName, input.FullName.Trim())
+            .Set(u => u.Email, normalizedEmail)
+            .Set(u => u.DailyAllowance, input.DailyAllowance);
+
+        await _db.Users.UpdateOneAsync(u => u.Id == user.Id, update);
+        await _appState.RefreshAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> SetAutoSaveAsync(bool enabled, string? goalId)
+    {
+        var user = await _userService.GetCurrentUserAsync();
+        if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
+
+        var update = Builders<UserProfile>.Update
+            .Set(u => u.AutoSaveEnabled, enabled)
+            .Set(u => u.AutoSaveGoalId, enabled ? goalId : null);
+
+        await _db.Users.UpdateOneAsync(u => u.Id == user.Id, update);
+        await _appState.RefreshAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> ChangePasswordAsync(string currentPassword, string newPassword)
+    {
+        var user = await _userService.GetCurrentUserAsync();
+        if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
+
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
+            return ServiceResult.Fail("Current password is incorrect.");
+
+        var newHash = BCrypt.Net.BCrypt.HashPassword(newPassword, workFactor: 11);
+        var update = Builders<UserProfile>.Update.Set(u => u.PasswordHash, newHash);
+        await _db.Users.UpdateOneAsync(u => u.Id == user.Id, update);
+
+        return ServiceResult.Ok();
+    }
+}

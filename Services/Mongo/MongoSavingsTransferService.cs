@@ -1,0 +1,52 @@
+using MongoDB.Driver;
+using Koinu.Models;
+using Koinu.Services.Contracts;
+using Koinu.Services.Mongo;
+
+namespace Koinu.Services.Repositories;
+
+public class MongoSavingsTransferService : ISavingsTransferService
+{
+    private readonly MongoDbContext _db;
+    private readonly IUserService _userService;
+    private readonly IBudgetService _budgetService;
+
+    public MongoSavingsTransferService(MongoDbContext db, IUserService userService, IBudgetService budgetService)
+    {
+        _db = db;
+        _userService = userService;
+        _budgetService = budgetService;
+    }
+
+    public async Task<ServiceResult> TransferAsync(string goalId, decimal amount)
+    {
+        var user = await _userService.GetCurrentUserAsync();
+        if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
+        if (amount <= 0) return ServiceResult.Fail("Amount must be greater than ₱0.");
+
+        var summary = await _budgetService.GetTodaySummaryAsync();
+        if (summary.Overspent || amount > summary.Remaining)
+            return ServiceResult.Fail("Insufficient remaining allowance for today.");
+
+        var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
+        if (goal is null) return ServiceResult.Fail("Goal not found.");
+
+        var update = Builders<Goal>.Update.Inc(g => g.Saved, amount);
+        await _db.Goals.UpdateOneAsync(g => g.Id == goalId && g.UserId == user.Id, update);
+
+        await _db.Transactions.InsertOneAsync(new Transaction
+        {
+            UserId = user.Id,
+            Type = TransactionType.Savings,
+            GoalId = goal.Id,
+            GoalName = goal.Name,
+            Icon = goal.Icon,
+            Color = goal.Color,
+            Source = SavingsSource.Transfer,
+            Amount = amount,
+            Date = DateTime.UtcNow
+        });
+
+        return ServiceResult.Ok();
+    }
+}
