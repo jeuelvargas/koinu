@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Koinu</RootNamespace>
+    <UserSecretsId>2c91494e-5317-4065-91d4-fd3c6c44a2b0</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

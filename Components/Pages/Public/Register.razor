@@ -83,6 +83,6 @@
         _busy = false;
 
         if (!result.Success) { _error = result.Error; return; }
-        Nav.NavigateTo("dashboard", forceLoad: true);
+        Nav.NavigateTo("dashboard");
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Koinu.Models;
 
@@ -7,33 +8,62 @@ namespace Koinu.Services.Mongo;
 public class NightlyAutoSaveJob : BackgroundService
 {
     private readonly MongoDbContext _db;
+    private readonly ILogger<NightlyAutoSaveJob> _logger;
 
-    public NightlyAutoSaveJob(MongoDbContext db)
+    public NightlyAutoSaveJob(MongoDbContext db, ILogger<NightlyAutoSaveJob> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
 
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        try
         {
-            if (!_db.IsConnected) continue;
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                try
+                {
+                    await RunOnceAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    // MongoDB down, timeout, etc. Log it and try again next minute.
+                    _logger.LogError(ex, "Nightly auto-save check failed. Will retry next minute.");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // App is shutting down. This is normal.
+        }
+    }
 
-            var nowPh = PhilippineTime.Now;
-            if (nowPh.Hour < 21) continue; // Wait until 9:00 PM PHT
+    private async Task RunOnceAsync(CancellationToken stoppingToken)
+    {
+        if (!_db.IsConnected) return;
 
-            var todayKey = nowPh.ToString("yyyy-MM-dd");
-            var (startUtc, endUtc) = PhilippineTime.GetTodayUtcRange();
+        var nowPh = PhilippineTime.Now;
+        if (nowPh.Hour < 21) return; // Wait until 9:00 PM PHT
 
-            var eligibleUsers = await _db.Users
-                .Find(u => u.AutoSaveEnabled
-                        && !string.IsNullOrEmpty(u.AutoSaveGoalId)
-                        && u.LastAutoSaveDatePh != todayKey)
-                .ToListAsync(stoppingToken);
+        var todayKey = nowPh.ToString("yyyy-MM-dd");
+        var (startUtc, endUtc) = PhilippineTime.GetTodayUtcRange();
 
-            foreach (var user in eligibleUsers)
+        var eligibleUsers = await _db.Users
+            .Find(u => u.AutoSaveEnabled
+                    && !string.IsNullOrEmpty(u.AutoSaveGoalId)
+                    && u.LastAutoSaveDatePh != todayKey)
+            .ToListAsync(stoppingToken);
+
+        foreach (var user in eligibleUsers)
+        {
+            try
             {
                 var todayTx = await _db.Transactions
                     .Find(t => t.UserId == user.Id && t.Date >= startUtc && t.Date <= endUtc)
@@ -82,6 +112,15 @@ public class NightlyAutoSaveJob : BackgroundService
                 // Mark today as processed so it only runs once per night
                 var userUpdate = Builders<UserProfile>.Update.Set(u => u.LastAutoSaveDatePh, todayKey);
                 await _db.Users.UpdateOneAsync(u => u.Id == user.Id, userUpdate, cancellationToken: stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // One user failing should not stop the others.
+                _logger.LogError(ex, "Auto-save failed for user {UserId}.", user.Id);
             }
         }
     }
