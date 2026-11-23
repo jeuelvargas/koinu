@@ -48,10 +48,12 @@ public class MongoAuthService : IAuthService
         }
         catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {
-            return ServiceResult.Fail("Email is already registered.");
+            Console.WriteLine($"Register duplicate key: {ex.WriteError.Message}");
+            return ServiceResult.Fail(
+                ex.WriteError.Message.Contains("ux_users_email")
+                    ? "Email is already registered."
+                    : "Could not create the account (duplicate record). Please tell your teammates.");
         }
-
-        await _db.Users.InsertOneAsync(user);
 
         _session.UserId = user.Id;
         await _localStorage.SetAsync("koinu_user_id", user.Id);
