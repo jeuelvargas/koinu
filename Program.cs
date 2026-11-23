@@ -35,7 +35,6 @@ builder.Services.AddScoped<IHistoryService, MongoHistoryService>();
 builder.Services.AddScoped<IProfileService, MongoProfileService>();
 
 // UI helpers (one per browser tab)
-builder.Services.AddScoped<UserSession>();
 builder.Services.AddScoped<AppState>();
 builder.Services.AddScoped<ToastService>();
 builder.Services.AddScoped<ThemeService>();

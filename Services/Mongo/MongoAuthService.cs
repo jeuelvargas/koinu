@@ -42,6 +42,15 @@ public class MongoAuthService : IAuthService
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 11)
         };
 
+        try
+        {
+            await _db.Users.InsertOneAsync(user);
+        }
+        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        {
+            return ServiceResult.Fail("Email is already registered.");
+        }
+
         await _db.Users.InsertOneAsync(user);
 
         _session.UserId = user.Id;
