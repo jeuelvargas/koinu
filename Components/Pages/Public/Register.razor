@@ -61,8 +61,11 @@
     private string? _error;
     private bool _busy;
 
-    private async Task RegisterAsync()
+private async Task RegisterAsync()
     {
+        // Ignore a second click while the first one is still working.
+        if (_busy) return;
+
         // Check the form before sending it.
         _error = null;
         if (_name.Trim().Length < 2) _error = "Please enter your full name.";
@@ -73,16 +76,28 @@
         if (_error is not null) return;
 
         _busy = true;
-        var result = await Auth.RegisterAsync(new RegisterRequest
+        try
         {
-            FullName = _name,
-            Email = _email,
-            Password = _password,
-            DailyAllowance = _allowance!.Value
-        });
-        _busy = false;
+            var result = await Auth.RegisterAsync(new RegisterRequest
+            {
+                FullName = _name,
+                Email = _email,
+                Password = _password,
+                DailyAllowance = _allowance!.Value
+            });
 
-        if (!result.Success) { _error = result.Error; return; }
-        Nav.NavigateTo("dashboard");
+            if (!result.Success) { _error = result.Error; return; }
+            Nav.NavigateTo("dashboard");
+        }
+        catch (Exception ex)
+        {
+            // Shows in the terminal where dotnet watch is running.
+            Console.WriteLine($"Register failed: {ex}");
+            _error = "Could not create the account. Check that MongoDB is running, then try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }
