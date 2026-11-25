@@ -12,6 +12,9 @@ public static class PhilippineTime
 
     public static DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, PhZone);
 
+    public static DateTime ToPhTime(DateTime utcDate) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcDate, DateTimeKind.Utc), PhZone);
+    
+
     public static (DateTime StartUtc, DateTime EndUtc) GetTodayUtcRange()
     {
         var todayPh = Now.Date;

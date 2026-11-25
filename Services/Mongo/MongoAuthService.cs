@@ -41,10 +41,10 @@ public class MongoAuthService : IAuthService
             DailyAllowance = request.DailyAllowance,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 11)
         };
-
+       // duplication of account, when email is already used
         try
         {
-            await _db.Users.InsertOneAsync(user);
+            await _db.Users.InsertOneAsync(user); 
         }
         catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
         {

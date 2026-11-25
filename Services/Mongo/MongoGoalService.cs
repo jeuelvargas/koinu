@@ -109,9 +109,12 @@ public class MongoGoalService : IGoalService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return [];
 
-        return await _db.Transactions
+        var list = await _db.Transactions
             .Find(t => t.UserId == user.Id && t.GoalId == goalId && t.Type == TransactionType.Savings)
             .SortByDescending(t => t.Date)
             .ToListAsync();
+
+        list.ForEach(t => t.Date = PhilippineTime.ToPhTime(t.Date));
+        return list;
     }
 }
