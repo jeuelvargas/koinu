@@ -28,7 +28,7 @@ public class MongoTransactionService : ITransactionService
             .SortByDescending(t => t.Date)
             .ToListAsync();
 
-        list.ForEach(t => t.Date = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(t.Date, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time")));
+        list.ForEach(t => t.Date = PhilippineTime.ToPhTime(t.Date));
         return list;
     }
 
@@ -37,11 +37,14 @@ public class MongoTransactionService : ITransactionService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return [];
 
-        return await _db.Transactions
+        var list = await _db.Transactions
             .Find(t => t.UserId == user.Id)
             .SortByDescending(t => t.Date)
             .Limit(count)
             .ToListAsync();
+
+        list.ForEach(t => t.Date = PhilippineTime.ToPhTime(t.Date));
+        return list;
     }
 
     public async Task<ServiceResult> AddExpenseAsync(ExpenseInput input)

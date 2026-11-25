@@ -3,7 +3,8 @@ namespace Koinu.Models;
 /// <summary>The signed-in student. Shown in the sidebar, header and greeting.</summary>
 public class UserProfile
 {
-    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");    
+    //new user gets auto generated Id
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";
     public decimal DailyAllowance { get; set; }

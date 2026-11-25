@@ -23,9 +23,12 @@ public class MongoHistoryService : IHistoryService
 
         var (startUtc, endUtc) = PhilippineTime.GetUtcRangeForPhDates(from, to);
 
-        return await _db.Transactions
+        var list = await _db.Transactions
             .Find(t => t.UserId == user.Id && t.Date >= startUtc && t.Date <= endUtc)
             .SortByDescending(t => t.Date)
             .ToListAsync();
+
+            list.ForEach(t => t.Date = PhilippineTime.ToPhTime(t.Date));
+            return list;
     }
 }
