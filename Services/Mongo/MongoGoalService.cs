@@ -35,15 +35,22 @@ public class MongoGoalService : IGoalService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult<Goal>.Fail("Not logged in.");
 
+        var check = ValidationRules.ValidateGoalInput(input);
+        if (!check.Success) return ServiceResult<Goal>.Fail(check.Error!);
+
+        var goalCount = await _db.Goals.CountDocumentsAsync(g => g.UserId == user.Id);
+        if (goalCount >= ValidationRules.MaxGoalsPerUser)
+            return ServiceResult<Goal>.Fail($"You can only have up to {ValidationRules.MaxGoalsPerUser} savings goals.");
+
         var goal = new Goal
         {
             UserId = user.Id,
             Name = input.Name.Trim(),
-            Target = input.Target,
+            Target = ValidationRules.RoundMoney(input.Target),
             Saved = 0,
             Icon = input.Icon,
             Color = input.Color,
-            Description = input.Description,
+            Description = input.Description?.Trim(),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -56,12 +63,22 @@ public class MongoGoalService : IGoalService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
 
+        var check = ValidationRules.ValidateGoalInput(input);
+        if (!check.Success) return check;
+
+        var goal = await _db.Goals.Find(g => g.Id == id && g.UserId == user.Id).FirstOrDefaultAsync();
+        if (goal is null) return ServiceResult.Fail("Goal not found.");
+
+        var newTarget = ValidationRules.RoundMoney(input.Target);
+        if (newTarget < goal.Saved)
+            return ServiceResult.Fail($"Target cannot be lower than the ₱{goal.Saved:N2} already saved.");
+
         var update = Builders<Goal>.Update
             .Set(g => g.Name, input.Name.Trim())
-            .Set(g => g.Target, input.Target)
+            .Set(g => g.Target, newTarget)
             .Set(g => g.Icon, input.Icon)
             .Set(g => g.Color, input.Color)
-            .Set(g => g.Description, input.Description);
+            .Set(g => g.Description, input.Description?.Trim());
 
         await _db.Goals.UpdateOneAsync(g => g.Id == id && g.UserId == user.Id, update);
         return ServiceResult.Ok();
@@ -72,6 +89,20 @@ public class MongoGoalService : IGoalService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
 
+        var goal = await _db.Goals.Find(g => g.Id == id && g.UserId == user.Id).FirstOrDefaultAsync();
+        if (goal is null) return ServiceResult.Fail("Goal not found.");
+
+        if (goal.Saved > 0)
+            return ServiceResult.Fail($"Cannot delete \"{goal.Name}\" while it still has ₱{goal.Saved:N2} saved.");
+
+        if (user.AutoSaveGoalId == id)
+        {
+            var userUpdate = Builders<UserProfile>.Update
+                .Set(u => u.AutoSaveEnabled, false)
+                .Set(u => u.AutoSaveGoalId, null);
+            await _db.Users.UpdateOneAsync(u => u.Id == user.Id, userUpdate);
+        }
+
         await _db.Goals.DeleteOneAsync(g => g.Id == id && g.UserId == user.Id);
         return ServiceResult.Ok();
     }
@@ -80,12 +111,15 @@ public class MongoGoalService : IGoalService
     {
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
-        if (amount <= 0) return ServiceResult.Fail("Amount must be greater than ₱0.");
+
+        var rounded = ValidationRules.RoundMoney(amount);
+        if (rounded < 0.01m || rounded > ValidationRules.MaxAddMoney)
+            return ServiceResult.Fail($"Amount must be between ₱0.01 and ₱{ValidationRules.MaxAddMoney:N0}.");
 
         var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
         if (goal is null) return ServiceResult.Fail("Goal not found.");
 
-        var update = Builders<Goal>.Update.Inc(g => g.Saved, amount);
+        var update = Builders<Goal>.Update.Inc(g => g.Saved, rounded);
         await _db.Goals.UpdateOneAsync(g => g.Id == goalId && g.UserId == user.Id, update);
 
         await _db.Transactions.InsertOneAsync(new Transaction
@@ -97,7 +131,7 @@ public class MongoGoalService : IGoalService
             Icon = goal.Icon,
             Color = goal.Color,
             Source = SavingsSource.AddMoney,
-            Amount = amount,
+            Amount = rounded,
             Date = DateTime.UtcNow
         });
 

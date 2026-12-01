@@ -51,7 +51,13 @@ public class MongoTransactionService : ITransactionService
     {
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
-        if (input.Amount <= 0) return ServiceResult.Fail("Amount must be greater than ₱0.");
+
+        var amount = ValidationRules.RoundMoney(input.Amount);
+        if (amount < ValidationRules.MinExpense || amount > ValidationRules.MaxExpense)
+            return ServiceResult.Fail($"Expense must be between ₱{ValidationRules.MinExpense:N2} and ₱{ValidationRules.MaxExpense:N0}.");
+
+        if (!string.IsNullOrEmpty(input.Note) && input.Note.Trim().Length > ValidationRules.MaxNoteLength)
+            return ServiceResult.Fail($"Note must be {ValidationRules.MaxNoteLength} characters or fewer.");
 
         var category = await _db.Categories.Find(c => c.Id == input.CategoryId).FirstOrDefaultAsync();
 
@@ -59,12 +65,12 @@ public class MongoTransactionService : ITransactionService
         {
             UserId = user.Id,
             Type = TransactionType.Expense,
-            Amount = input.Amount,
+            Amount = amount,
             CategoryId = input.CategoryId,
             CategoryName = category?.Name ?? "Other",
             Icon = category?.Icon ?? "tag",
             Color = category?.Color ?? "lavender",
-            Note = input.Note,
+            Note = input.Note?.Trim(),
             Date = DateTime.UtcNow
         };
 
@@ -76,17 +82,23 @@ public class MongoTransactionService : ITransactionService
     {
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
-        if (input.Amount <= 0) return ServiceResult.Fail("Amount must be greater than ₱0.");
+
+        var amount = ValidationRules.RoundMoney(input.Amount);
+        if (amount < ValidationRules.MinExpense || amount > ValidationRules.MaxExpense)
+            return ServiceResult.Fail($"Expense must be between ₱{ValidationRules.MinExpense:N2} and ₱{ValidationRules.MaxExpense:N0}.");
+
+        if (!string.IsNullOrEmpty(input.Note) && input.Note.Trim().Length > ValidationRules.MaxNoteLength)
+            return ServiceResult.Fail($"Note must be {ValidationRules.MaxNoteLength} characters or fewer.");
 
         var category = await _db.Categories.Find(c => c.Id == input.CategoryId).FirstOrDefaultAsync();
 
         var update = Builders<Transaction>.Update
-            .Set(t => t.Amount, input.Amount)
+            .Set(t => t.Amount, amount)
             .Set(t => t.CategoryId, input.CategoryId)
             .Set(t => t.CategoryName, category?.Name ?? "Other")
             .Set(t => t.Icon, category?.Icon ?? "tag")
             .Set(t => t.Color, category?.Color ?? "lavender")
-            .Set(t => t.Note, input.Note);
+            .Set(t => t.Note, input.Note?.Trim());
 
         await _db.Transactions.UpdateOneAsync(t => t.Id == id && t.UserId == user.Id, update);
         return ServiceResult.Ok();
@@ -100,7 +112,6 @@ public class MongoTransactionService : ITransactionService
         var tx = await _db.Transactions.Find(t => t.Id == id && t.UserId == user.Id).FirstOrDefaultAsync();
         if (tx is null) return ServiceResult.Fail("Transaction not found.");
 
-        // RULE: Deleting a savings deposit takes the money back out of its goal
         if (tx.Type == TransactionType.Savings && !string.IsNullOrEmpty(tx.GoalId))
         {
             var goalUpdate = Builders<Goal>.Update.Inc(g => g.Saved, -tx.Amount);

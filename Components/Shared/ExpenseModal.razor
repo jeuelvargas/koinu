@@ -70,20 +70,29 @@
 
     private async Task SaveAsync()
     {
+        if (_busy) return; // <-- Blocks fast double-clicks immediately
+
         _error = null;
         if (_amount is null or <= 0m) { _error = "Enter an amount greater than ₱0."; return; }
         if (string.IsNullOrEmpty(_categoryId)) { _error = "Choose a category."; return; }
 
         var input = new ExpenseInput { Amount = _amount.Value, CategoryId = _categoryId, Note = _note };
         _busy = true;
-        var result = Existing is null
-            ? await Transactions.AddExpenseAsync(input)
-            : await Transactions.UpdateExpenseAsync(Existing.Id, input);
-        _busy = false;
-        if (!result.Success) { _error = result.Error; return; }
+        try
+        {
+            var result = Existing is null
+                ? await Transactions.AddExpenseAsync(input)
+                : await Transactions.UpdateExpenseAsync(Existing.Id, input);
 
-        Toast.Success(Existing is null ? "Expense saved successfully" : "Expense updated");
-        await OpenChanged.InvokeAsync(false);
-        await OnSaved.InvokeAsync();
+            if (!result.Success) { _error = result.Error; return; }
+
+            Toast.Success(Existing is null ? "Expense saved successfully" : "Expense updated");
+            await OpenChanged.InvokeAsync(false);
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }

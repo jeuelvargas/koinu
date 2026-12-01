@@ -106,10 +106,16 @@ else
 
     private void OpenDetail(Transaction t) { _detail = t; _detailOpen = true; }
 
-    private async Task DeleteAsync()
+   private async Task DeleteAsync()
     {
         if (_goal is null) return;
-        await Goals.DeleteAsync(_goal.Id);
+        var result = await Goals.DeleteAsync(_goal.Id);
+        if (!result.Success)
+        {
+            Toast.Error(result.Error ?? "Could not delete goal.");
+            return;
+        }
+
         Toast.Success($"{_goal.Name} deleted");
         Nav.NavigateTo("savings");
     }

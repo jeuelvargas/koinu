@@ -50,14 +50,22 @@
 
     private async Task SaveAsync()
     {
-        if (Goal is null) return;
-        _busy = true;
-        var result = await Goals.AddMoneyAsync(Goal.Id, _amount ?? 0);
-        _busy = false;
-        if (!result.Success) { _error = result.Error; return; }
+        if (_busy || Goal is null) return; // <-- Blocks fast double-clicks immediately
 
-        Toast.Success($"{Fmt.Peso(_amount ?? 0)} added to {Goal.Name}");
-        await OpenChanged.InvokeAsync(false);
-        await OnSaved.InvokeAsync();
+        _error = null;
+        _busy = true;
+        try
+        {
+            var result = await Goals.AddMoneyAsync(Goal.Id, _amount ?? 0);
+            if (!result.Success) { _error = result.Error; return; }
+
+            Toast.Success($"{Fmt.Peso(_amount ?? 0)} added to {Goal.Name}");
+            await OpenChanged.InvokeAsync(false);
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }
