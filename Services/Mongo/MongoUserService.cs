@@ -11,12 +11,18 @@ public class MongoUserService : IUserService
     private readonly MongoDbContext _db;
     private readonly UserSession _session;
     private readonly ProtectedLocalStorage _localStorage;
+    private readonly ProtectedSessionStorage _sessionStorage;
 
-    public MongoUserService(MongoDbContext db, UserSession session, ProtectedLocalStorage localStorage)
+    public MongoUserService(
+        MongoDbContext db,
+        UserSession session,
+        ProtectedLocalStorage localStorage,
+        ProtectedSessionStorage sessionStorage)
     {
         _db = db;
         _session = session;
         _localStorage = localStorage;
+        _sessionStorage = sessionStorage;
     }
 
     public async Task<UserProfile?> GetCurrentUserAsync()
@@ -27,8 +33,17 @@ public class MongoUserService : IUserService
         {
             try
             {
-                var stored = await _localStorage.GetAsync<string>("koinu_user_id");
-                if (stored.Success) _session.UserId = stored.Value;
+                var local = await _localStorage.GetAsync<string>("koinu_user_id");
+                if (local.Success && !string.IsNullOrEmpty(local.Value))
+                {
+                    _session.UserId = local.Value;
+                }
+                else
+                {
+                    var session = await _sessionStorage.GetAsync<string>("koinu_user_id");
+                    if (session.Success && !string.IsNullOrEmpty(session.Value))
+                        _session.UserId = session.Value;
+                }
             }
             catch { /* Prerendering phase */ }
         }

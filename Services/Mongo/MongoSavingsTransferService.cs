@@ -22,16 +22,18 @@ public class MongoSavingsTransferService : ISavingsTransferService
     {
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
-        if (amount <= 0) return ServiceResult.Fail("Amount must be greater than ₱0.");
+
+        var rounded = ValidationRules.RoundMoney(amount);
+        if (rounded < 0.01m) return ServiceResult.Fail("Amount must be at least ₱0.01.");
 
         var summary = await _budgetService.GetTodaySummaryAsync();
-        if (summary.Overspent || amount > summary.Remaining)
+        if (summary.Overspent || rounded > summary.Remaining)
             return ServiceResult.Fail("Insufficient remaining allowance for today.");
 
         var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
         if (goal is null) return ServiceResult.Fail("Goal not found.");
 
-        var update = Builders<Goal>.Update.Inc(g => g.Saved, amount);
+        var update = Builders<Goal>.Update.Inc(g => g.Saved, rounded);
         await _db.Goals.UpdateOneAsync(g => g.Id == goalId && g.UserId == user.Id, update);
 
         await _db.Transactions.InsertOneAsync(new Transaction
@@ -43,7 +45,7 @@ public class MongoSavingsTransferService : ISavingsTransferService
             Icon = goal.Icon,
             Color = goal.Color,
             Source = SavingsSource.Transfer,
-            Amount = amount,
+            Amount = rounded,
             Date = DateTime.UtcNow
         });
 

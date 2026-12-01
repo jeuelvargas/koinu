@@ -45,6 +45,13 @@ public class MongoCategoryService : ICategoryService
         if (user is null || !_db.IsConnected)
             return ServiceResult<Category>.Fail("Not logged in.");
 
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > ValidationRules.MaxCategoryNameLength)
+            return ServiceResult<Category>.Fail($"Category name must be 1 to {ValidationRules.MaxCategoryNameLength} characters.");
+
+        var customCount = await _db.Categories.CountDocumentsAsync(c => !c.IsDefault && c.UserId == user.Id);
+        if (customCount >= ValidationRules.MaxCustomCategoriesPerUser)
+            return ServiceResult<Category>.Fail($"You can only create up to {ValidationRules.MaxCustomCategoriesPerUser} custom categories.");
+
         var category = new Category
         {
             UserId = user.Id,

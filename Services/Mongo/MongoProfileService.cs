@@ -24,6 +24,15 @@ public class MongoProfileService : IProfileService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
 
+        if (string.IsNullOrWhiteSpace(input.FullName) || input.FullName.Trim().Length > ValidationRules.MaxFullNameLength)
+            return ServiceResult.Fail($"Full name must be 1 to {ValidationRules.MaxFullNameLength} characters.");
+
+        if (!ValidationRules.IsValidEmail(input.Email))
+            return ServiceResult.Fail("Please enter a valid email address (max 100 characters).");
+
+        var allowanceCheck = ValidationRules.ValidateAllowance(input.DailyAllowance);
+        if (!allowanceCheck.Success) return allowanceCheck;
+
         var normalizedEmail = input.Email.Trim().ToLowerInvariant();
         var emailTaken = await _db.Users
             .Find(u => u.Email == normalizedEmail && u.Id != user.Id)
@@ -33,7 +42,7 @@ public class MongoProfileService : IProfileService
         var update = Builders<UserProfile>.Update
             .Set(u => u.FullName, input.FullName.Trim())
             .Set(u => u.Email, normalizedEmail)
-            .Set(u => u.DailyAllowance, input.DailyAllowance);
+            .Set(u => u.DailyAllowance, ValidationRules.RoundMoney(input.DailyAllowance));
 
         await _db.Users.UpdateOneAsync(u => u.Id == user.Id, update);
         await _appState.RefreshAsync();

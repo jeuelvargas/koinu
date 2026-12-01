@@ -176,23 +176,30 @@ else
             .ToList();
     }
 
-    private async Task TransferAsync()
+   private async Task TransferAsync()
     {
+        if (_busy) return; // <-- Blocks fast double-clicks immediately
+
         _error = null;
         if (!CanTransfer || _goalId is null || _amount is null) return;
 
         _busy = true;
-        var amount = _amount.Value;
-        var result = await Transfers.TransferAsync(_goalId, amount);
-        _busy = false;
-        if (!result.Success) { _error = result.Error; return; }
+        try
+        {
+            var amount = _amount.Value;
+            var result = await Transfers.TransferAsync(_goalId, amount);
+            if (!result.Success) { _error = result.Error; return; }
 
-        var goalName = _goals.FirstOrDefault(g => g.Id == _goalId)?.Name ?? "your goal";
-        Toast.Success($"{Fmt.Peso(amount)} moved to {goalName}");
-        _amount = null;
-        await ReloadAllAsync();
+            var goalName = _goals.FirstOrDefault(g => g.Id == _goalId)?.Name ?? "your goal";
+            Toast.Success($"{Fmt.Peso(amount)} moved to {goalName}");
+            _amount = null;
+            await ReloadAllAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
-
     private async Task AutoSaveChangedAsync(bool on)
     {
         var result = await Profile.SetAutoSaveAsync(on, AutoGoalId);

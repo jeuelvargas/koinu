@@ -13,22 +13,34 @@ public class MongoAuthService : IAuthService
     private readonly UserSession _session;
     private readonly AppState _appState;
     private readonly ProtectedLocalStorage _localStorage;
+    private readonly ProtectedSessionStorage _sessionStorage;
 
     public MongoAuthService(
         MongoDbContext db,
         UserSession session,
         AppState appState,
-        ProtectedLocalStorage localStorage)
+        ProtectedLocalStorage localStorage,
+        ProtectedSessionStorage sessionStorage)
     {
         _db = db;
         _session = session;
         _appState = appState;
         _localStorage = localStorage;
+        _sessionStorage = sessionStorage;
     }
 
     public async Task<ServiceResult> RegisterAsync(RegisterRequest request)
     {
         if (!_db.IsConnected) return ServiceResult.Fail("Database is not connected yet.");
+
+        if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length > ValidationRules.MaxFullNameLength)
+            return ServiceResult.Fail($"Full name must be 1 to {ValidationRules.MaxFullNameLength} characters.");
+
+        if (!ValidationRules.IsValidEmail(request.Email))
+            return ServiceResult.Fail("Please enter a valid email address (max 100 characters).");
+
+        var allowanceCheck = ValidationRules.ValidateAllowance(request.DailyAllowance);
+        if (!allowanceCheck.Success) return allowanceCheck;
 
         var email = request.Email.Trim().ToLowerInvariant();
         var exists = await _db.Users.Find(u => u.Email == email).AnyAsync();
@@ -38,22 +50,11 @@ public class MongoAuthService : IAuthService
         {
             FullName = request.FullName.Trim(),
             Email = email,
-            DailyAllowance = request.DailyAllowance,
+            DailyAllowance = ValidationRules.RoundMoney(request.DailyAllowance),
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 11)
         };
-       // duplication of account, when email is already used
-        try
-        {
-            await _db.Users.InsertOneAsync(user); 
-        }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
-        {
-            Console.WriteLine($"Register duplicate key: {ex.WriteError.Message}");
-            return ServiceResult.Fail(
-                ex.WriteError.Message.Contains("ux_users_email")
-                    ? "Email is already registered."
-                    : "Could not create the account (duplicate record). Please tell your teammates.");
-        }
+
+        await _db.Users.InsertOneAsync(user);
 
         _session.UserId = user.Id;
         await _localStorage.SetAsync("koinu_user_id", user.Id);
@@ -94,9 +95,15 @@ public class MongoAuthService : IAuthService
 
         _session.UserId = user.Id;
         if (rememberMe)
+        {
             await _localStorage.SetAsync("koinu_user_id", user.Id);
+            await _sessionStorage.DeleteAsync("koinu_user_id");
+        }
         else
+        {
+            await _sessionStorage.SetAsync("koinu_user_id", user.Id);
             await _localStorage.DeleteAsync("koinu_user_id");
+        }
 
         await _appState.RefreshAsync();
         return ServiceResult.Ok();
@@ -106,6 +113,7 @@ public class MongoAuthService : IAuthService
     {
         _session.UserId = null;
         await _localStorage.DeleteAsync("koinu_user_id");
+        await _sessionStorage.DeleteAsync("koinu_user_id");
         await _appState.RefreshAsync();
     }
 
