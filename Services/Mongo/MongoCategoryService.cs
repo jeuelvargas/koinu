@@ -48,9 +48,10 @@ public class MongoCategoryService : ICategoryService
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > ValidationRules.MaxCategoryNameLength)
             return ServiceResult<Category>.Fail($"Category name must be 1 to {ValidationRules.MaxCategoryNameLength} characters.");
 
-        var customCount = await _db.Categories.CountDocumentsAsync(c => !c.IsDefault && c.UserId == user.Id);
-        if (customCount >= ValidationRules.MaxCustomCategoriesPerUser)
-            return ServiceResult<Category>.Fail($"You can only create up to {ValidationRules.MaxCustomCategoriesPerUser} custom categories.");
+        // to count all categories (default + user-created) for the current user, we need to count all default categories and all categories created by the user
+        var totalCategories = await _db.Categories.CountDocumentsAsync(c => c.IsDefault || c.UserId == user.Id);
+        if (totalCategories >= ValidationRules.MaxCustomCategoriesPerUser)
+            return ServiceResult<Category>.Fail($"You can only have up to {ValidationRules.MaxCustomCategoriesPerUser} categories.");
 
         var category = new Category
         {
