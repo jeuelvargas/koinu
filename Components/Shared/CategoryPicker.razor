@@ -1,3 +1,4 @@
+@using Koinu.Services.Mongo
 @* Category chips + "New category" chip. Usage: <CategoryPicker Categories="cats" @bind-SelectedId="catId" OnAddNew="..." /> *@
 <div class="chip-grid @(Grid ? "two-col" : "")" role="radiogroup" aria-label="Category">
     @foreach (var c in Categories)
@@ -9,10 +10,13 @@
             <span>@c.Name</span>
         </button>
     }
-    <button type="button" class="chip chip-add" @onclick="OnAddNew">
-        <Icon Name="plus" Size="16" />
-        <span>New category</span>
-    </button>
+    @if (Categories.Count < ValidationRules.MaxCustomCategoriesPerUser)
+    {
+        <button type="button" class="chip chip-add" @onclick="OnAddNew">
+            <Icon Name="plus" Size="16" />
+            <span>New category</span>
+        </button>
+    }
 </div>
 
 @code {
