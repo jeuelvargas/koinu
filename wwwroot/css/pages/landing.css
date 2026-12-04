@@ -28,7 +28,7 @@
 .blob-pink { width: 75%; aspect-ratio: 1; left: 14%; top: 8%; background: var(--pink); }
 .blob-butter { width: 27%; aspect-ratio: 1; right: 0; top: 2%; background: var(--butter); }
 .blob-lavender { width: 20%; aspect-ratio: 1; left: 7%; bottom: 6%; background: var(--lavender); }
-.jar { position: absolute; width: 46%; left: 29%; top: 24%; }
+.hero-art .jar { position: absolute; width: 46%; left: 29%; top: 24%; }
 .jar-label { position: absolute; left: 29%; width: 46%; top: 51%; text-align: center; font-family: var(--font-head); font-weight: 600; font-size: clamp(14px, 2vw, 22px); color: var(--primary); }
 .float-coin { position: absolute; }
 .float-coin.c1 { width: 11%; right: 9%; top: 32%; transform: rotate(-12deg); }

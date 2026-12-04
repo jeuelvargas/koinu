@@ -1,0 +1,148 @@
+@implements IDisposable
+@inject IHistoryService HistoryData
+@inject AppState State
+
+@* SPENDING CHART (Dashboard): a soft bar graph with a Week / Month toggle.
+   - Week:  last 7 days, one bar per day, dashed line = daily allowance.
+   - Month: this month, one bar per week (days 1-7, 8-14, ...), dashed line = allowance x 7.
+   - A bar over the allowance turns soft pink and shows "+₱60" above it.
+   Bars are plain <div>s whose height is a percentage set from C#; no chart library.
+   Nothing is stored: everything is calculated from the transactions each time,
+   so the week moves by itself every day and the month starts fresh on the 1st.
+   CSS classes start with "sbar-" so they never clash with other pages. *@
+
+<div class="row-between sbar-head">
+    <h2 id="h-chart" class="card-title">Spending</h2>
+    <div class="view-toggle" role="group" aria-label="Chart period">
+        <button type="button" class="@(_month ? "" : "active")" aria-pressed="@(!_month)" @onclick="() => SetMonthAsync(false)">Week</button>
+        <button type="button" class="@(_month ? "active" : "")" aria-pressed="@_month" @onclick="() => SetMonthAsync(true)">Month</button>
+    </div>
+</div>
+
+@if (_bars.Count == 0)
+{
+    <div class="sbar-loading muted small">Loading…</div>
+}
+else
+{
+    <div class="sbar-chart @(_month ? "month" : "")" role="img" aria-label="@AriaText">
+        @* Dashed allowance line (it sits behind the bars; its label is in the legend below) *@
+        <div class="sbar-limit" style="--p: @Frac(_limitLine)"></div>
+
+        @foreach (var b in _bars)
+        {
+            <div class="sbar-col @(b.IsCurrent ? "current" : "") @(b.IsFuture ? "future" : "") @(b.Over > 0 ? "over" : "")"
+                 title="@($"{b.Label}{b.Range}: {Fmt.Peso(b.Spent)}")">
+                <span class="sbar-gap"></span>
+                <div class="sbar-track">
+                    <div class="sbar-bar" style="height: @Pct(b.Spent)"></div>
+                    @* The amount sits right on top of its bar *@
+                    <span class="sbar-value" style="bottom: calc(@Pct(b.Spent) + 4px)">@(b.Over > 0 ? "+" + Fmt.Short(b.Over) : (b.Spent > 0 ? Fmt.Short(b.Spent) : ""))</span>
+                </div>
+                <span class="sbar-day">@b.Label</span>
+            </div>
+        }
+    </div>
+
+    <div class="sbar-legend muted tiny">
+        <span>@Fmt.Short(_limitLine)@(_month ? " a week" : " a day") allowance</span>
+        <span><i class="sbar-key over"></i>Over allowance</span>
+    </div>
+    <p class="sbar-summary small">@SummaryText</p>
+}
+
+@code {
+    private record Bar(string Label, decimal Spent, decimal Limit, bool IsCurrent, bool IsFuture, string Range = "")
+    {
+        public decimal Over => Spent > Limit ? Spent - Limit : 0m;
+    }
+
+    private bool _month;
+    private List<Bar> _bars = [];
+    private decimal _limitLine;
+    private int _daysCounted;
+    private decimal _scaleMax = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnStateChanged;   // a new expense was added somewhere -> redraw
+        await LoadAsync();
+    }
+
+    private async Task SetMonthAsync(bool month)
+    {
+        if (_month == month) return;
+        _month = month;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var today = DateTime.Today;
+        var allowance = State.User?.DailyAllowance ?? 0m;
+
+        var from = _month ? new DateTime(today.Year, today.Month, 1) : today.AddDays(-6);
+        var items = await HistoryData.GetRangeAsync(from, today);
+
+        // Total expenses per calendar day (dates from the database may be in UTC).
+        var perDay = items
+            .Where(t => t.Type == TransactionType.Expense)
+            .GroupBy(t => (t.Date.Kind == DateTimeKind.Utc ? t.Date.ToLocalTime() : t.Date).Date)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.Amount));
+
+        decimal SpentOn(DateTime day) => perDay.TryGetValue(day, out var v) ? v : 0m;
+
+        var bars = new List<Bar>();
+        if (!_month)
+        {
+            for (var day = from; day <= today; day = day.AddDays(1))
+                bars.Add(new Bar(day == today ? "Today" : day.ToString("ddd"), SpentOn(day), allowance, day == today, false));
+            _limitLine = allowance;
+            _daysCounted = 7;
+        }
+        else
+        {
+            var daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
+            for (int start = 1, week = 1; start <= daysInMonth; start += 7, week++)
+            {
+                var end = Math.Min(start + 6, daysInMonth);
+                var spent = 0m;
+                for (var d = start; d <= end; d++) spent += SpentOn(new DateTime(today.Year, today.Month, d));
+                var range = $" ({today:MMM} {start}–{end})";                                  // shown on hover
+                bars.Add(new Bar($"Week {week}", spent, allowance * (end - start + 1),       // the last week can be shorter
+                    today.Day >= start && today.Day <= end, start > today.Day, range));
+            }
+            _limitLine = allowance * 7;
+            _daysCounted = today.Day;
+        }
+
+        _bars = bars;
+        // 15% headroom so the tallest bar and the allowance line both fit.
+        _scaleMax = Math.Max(Math.Max(bars.Max(b => b.Spent), _limitLine), 1m) * 1.15m;
+    }
+
+    // Bar height as a percentage, e.g. "62.5%".
+    private string Pct(decimal value) =>
+        (Math.Min(value / _scaleMax, 1m) * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    // The same as a fraction (0 to 1) for the dashed line's position in CSS.
+    private string Frac(decimal value) =>
+        Math.Min(value / _scaleMax, 1m).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string SummaryText
+    {
+        get
+        {
+            var total = _bars.Sum(b => b.Spent);
+            var avg = _daysCounted > 0 ? total / _daysCounted : 0m;
+            var period = _month ? $"in {DateTime.Today:MMMM}" : "in the last 7 days";
+            return $"Spent {Fmt.Peso(total)} {period} · about {Fmt.Peso(avg)} a day";
+        }
+    }
+
+    private string AriaText => string.Join(", ", _bars.Select(b => $"{b.Label} {Fmt.Peso(b.Spent)}"));
+
+    private void OnStateChanged() => InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
+
+    public void Dispose() => State.Changed -= OnStateChanged;
+}

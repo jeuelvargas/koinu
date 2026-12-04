@@ -52,14 +52,9 @@ else
             <span class="muted small">@(_today.Overspent ? "over your allowance" : "remaining today")</span>
         </section>
 
-        @* ---------- 3. Quick actions ---------- *@
-        <section class="card area-actions" aria-labelledby="h-actions">
-            <h2 id="h-actions" class="card-title">Quick actions</h2>
-            <div class="quick-actions">
-                <button type="button" class="qa qa-primary" @onclick="OpenAdd"><Icon Name="plus" /><span>Add Expense</span></button>
-                <a class="qa bg-butter" href="transfer"><Icon Name="swap" /><span>Transfer to Savings</span></a>
-                <a class="qa bg-pink" href="history"><Icon Name="list" /><span>View All Transactions</span></a>
-            </div>
+         @* ---------- 3. Spending chart (Week / Month) ---------- *@
+        <section class="card area-chart" aria-labelledby="h-chart">
+            <SpendingChart />
         </section>
 
         @* ---------- 4. Quick expense logger ---------- *@

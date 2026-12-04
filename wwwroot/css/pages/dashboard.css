@@ -4,7 +4,7 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   grid-template-areas:
     "allowance health"
-    "logger    actions"
+    "logger    chart"
     "recent    savings";
   align-items: stretch;
 }
@@ -13,7 +13,7 @@
 .area-logger { grid-area: logger; }
 .area-savings { grid-area: savings; }
 .area-recent { grid-area: recent; }
-.area-actions { grid-area: actions; }
+.area-chart { grid-area: chart; }
 
 /* Today's allowance */
 .allowance-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 16px; align-items: center; }
@@ -33,11 +33,31 @@
 .health-over .health-tag, .health-over .health-amount { color: var(--danger); }
 .health-over .health-msg { color: var(--charcoal); }
 
-/* Quick actions */
-.quick-actions { display: flex; flex-direction: column; gap: 10px; }
-.qa { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; border: 0; font-weight: 600; font-size: 14px; color: var(--primary); cursor: pointer; }
-.qa:hover { filter: brightness(.97); }
-.qa-primary { background: var(--primary); color: var(--on-primary); }
+/* Spending chart: soft bar graph (Components/Shared/SpendingChart.razor) */
+.sbar-head { margin-bottom: 12px; }
+.sbar-head .card-title { margin: 0; }
+.sbar-chart { position: relative; display: flex; align-items: stretch; justify-content: space-between; gap: 10px; height: 180px; }
+.sbar-col { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.sbar-gap { height: 18px; }
+.sbar-value { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.sbar-track { position: relative; flex: 1; width: 100%; max-width: 28px; }
+.sbar-chart.month .sbar-track { max-width: 48px; }
+.sbar-bar { position: absolute; left: 0; right: 0; bottom: 0; min-height: 6px; border-radius: 999px; background: var(--primary); opacity: .3; transition: height .4s; }
+.sbar-day { height: 24px; line-height: 24px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.sbar-col.current .sbar-bar { opacity: .85; }
+.sbar-col.current .sbar-day { color: var(--primary); font-weight: 700; }
+.sbar-col.over .sbar-bar { background: var(--rose); opacity: .55; }
+.sbar-col.over.current .sbar-bar { opacity: .7; }
+.sbar-col.over .sbar-value { color: #C2607E; }
+.sbar-col.future { opacity: .4; }
+/* Dashed allowance line, behind the bars: 24px day row at the bottom, 18px value row at the top */
+.sbar-limit { position: absolute; z-index: 0; left: 0; right: 0; bottom: calc(24px + (100% - 42px) * var(--p)); border-top: 1.5px dashed var(--muted); opacity: .5; pointer-events: none; }
+.sbar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
+.sbar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sbar-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sbar-key.over { background: var(--rose); opacity: .7; }
+.sbar-summary { margin-top: 8px; }
+.sbar-loading { height: 180px; display: grid; place-items: center; }
 
 /* Quick expense logger */
 .logger-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -56,11 +76,12 @@
 @media (max-width: 900px) {
   .dashboard {
     grid-template-columns: 1fr;
-    grid-template-areas: "allowance" "health" "actions" "logger" "savings" "recent";
+    grid-template-areas: "allowance" "health" "logger" "chart" "savings" "recent";
     gap: 16px;
   }
-  .quick-actions { flex-direction: row; }
-  .qa { flex: 1; flex-direction: column; height: auto; padding: 12px 6px; font-size: 12px; text-align: center; }
+  .sbar-chart { height: 160px; gap: 6px; }
+  .sbar-day { font-size: 11px; }
+  .sbar-value { font-size: 10px; }
   .logger-fields { grid-template-columns: 1fr; gap: 0; }
   .logger-fields .field { margin-bottom: 14px; }
   .remaining-value { font-size: 32px; }
