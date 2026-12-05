@@ -20,3 +20,8 @@
   .back-home { top: 16px; left: 16px; }
   .auth-card { padding: 24px 20px; }
 }
+
+/* "or continue with" + Google button (Components/Shared/ExternalLoginButtons.razor) */
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-providers { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }

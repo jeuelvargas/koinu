@@ -32,58 +32,42 @@
                 <PasswordInput Id="password" @bind-Value="_password" />
             </div>
 
-            <div class="row-between">
-                <label class="checkbox">
-                    <input type="checkbox" @bind="_remember" />
-                    <span class="box"><Icon Name="check" Size="14" StrokeWidth="3" /></span>
-                    Remember me
-                </label>
-                <button type="button" class="link" @onclick="() => _forgotOpen = true">Forgot password?</button>
-            </div>
+            <label class="checkbox">
+                <input type="checkbox" @bind="_remember" />
+                <span class="box"><Icon Name="check" Size="14" StrokeWidth="3" /></span>
+                Remember me
+            </label>
 
             <button type="submit" class="btn btn-primary btn-block" disabled="@_busy">Log in</button>
         </form>
 
+        <ExternalLoginButtons />
+
         <p class="center muted small">New to KOINU? <a class="link" href="register">Create an account</a></p>
-        
     </div>
 </div>
 
-<Modal @bind-Open="_forgotOpen" Title="Forgot your password?" Class="modal-sm"
-       Subtitle="Enter your email and we'll send you a link to reset it.">
-    @if (_resetSent)
-    {
-        <div class="alert success" role="status"><Icon Name="check" Size="18" /> If that email has an account, a reset link is on its way.</div>
-        <div class="modal-actions">
-            <button type="button" class="btn btn-primary" @onclick="CloseForgot">Back to log in</button>
-        </div>
-    }
-    else
-    {
-        <div class="field">
-            <label for="forgot-email">Email</label>
-            <input id="forgot-email" type="email" class="input" placeholder="you@student.com" @bind="_forgotEmail" />
-        </div>
-        <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" @onclick="CloseForgot">Back to log in</button>
-            <button type="button" class="btn btn-primary" @onclick="SendResetAsync">Send reset link</button>
-        </div>
-    }
-</Modal>
-
 @code {
+    // Set when a Continue with Google attempt sends the person back here with a problem.
+    [SupplyParameterFromQuery(Name = "error")] public string? ErrorCode { get; set; }
+
     private string _email = "";
     private string _password = "";
     private bool _remember;
     private string? _error;
     private bool _busy;
 
-    private bool _forgotOpen;
-    private bool _resetSent;
-    private string _forgotEmail = "";
+
+    protected override void OnInitialized()
+    {
+        if (!string.IsNullOrWhiteSpace(ErrorCode)) _error = ExternalErrors.Message(ErrorCode);
+    }
 
     private async Task LoginAsync()
     {
+        // Ignore a second click while the first one is still working.
+        if (_busy) return;
+
         _error = null;
         if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrEmpty(_password))
         {
@@ -92,24 +76,21 @@
         }
 
         _busy = true;
-        var result = await Auth.LoginAsync(_email, _password, _remember);
-        _busy = false;
-
-        if (!result.Success) { _error = result.Error; return; }
-        Nav.NavigateTo("dashboard");
-    }
-
-    private async Task SendResetAsync()
-    {
-        if (!_forgotEmail.Contains('@')) return;
-        await Auth.SendPasswordResetAsync(_forgotEmail);
-        _resetSent = true;
-    }
-
-    private void CloseForgot()
-    {
-        _forgotOpen = false;
-        _resetSent = false;
-        _forgotEmail = "";
+        try
+        {
+            var result = await Auth.LoginAsync(_email, _password, _remember);
+            if (!result.Success) { _error = result.Error; return; }
+            Nav.NavigateTo("dashboard");
+        }
+        catch (Exception ex)
+        {
+            // Shows in the terminal where dotnet watch is running.
+            Console.WriteLine($"Login failed: {ex}");
+            _error = "Could not log in. Check that MongoDB is running, then try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }
