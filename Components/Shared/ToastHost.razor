@@ -7,6 +7,10 @@
         <div class="toast @(t.Kind == ToastKind.Error ? "error" : "success")" role="status">
             <Icon Name="@(t.Kind == ToastKind.Error ? "alert" : "check")" Size="18" />
             <span>@t.Text</span>
+            @if (t.Action is not null)
+            {
+                <button type="button" class="toast-action" @onclick="() => RunActionAsync(t)">@t.ActionText</button>
+            }
         </div>
     }
 </div>
@@ -22,10 +26,16 @@
         {
             _items.Add(message);
             StateHasChanged();
-            await Task.Delay(2600);
+            await Task.Delay(message.Action is null ? 2600 : 5000);   // longer when there's an Undo button
             _items.Remove(message);
             StateHasChanged();
         });
+    }
+
+    private async Task RunActionAsync(ToastMessage message)
+    {
+        _items.Remove(message);   // hide it right away so it can't be tapped twice
+        if (message.Action is not null) await message.Action();
     }
 
     public void Dispose() => Toasts.Shown -= OnShown;

@@ -5,6 +5,7 @@
 @inject IGoalService Goals
 @inject ICategoryService CategoryService
 @inject IHistoryService HistoryData
+@inject IFavoriteService FavoriteService
 
 @* DASHBOARD (bento layout). Owner: first-half UI.
    Areas: allowance, budget health, quick actions, quick expense logger, savings overview, recent transactions. *@
@@ -75,6 +76,7 @@ else
         @* ---------- 4. Quick expense logger ---------- *@
         <section class="card area-logger" aria-labelledby="h-logger">
             <h2 id="h-logger" class="card-title">Quick expense logger</h2>
+
             <div class="logger-fields">
                 <div class="field">
                     <label for="q-amount">Amount (₱)</label>
@@ -92,9 +94,36 @@ else
                                 OnEdit="EditCategory" OnDelete="AskDeleteCategory" />
             </div>
             @if (_qError is not null) { <p class="form-error" role="alert">@_qError</p> }
-            <button type="button" class="btn @(QuickGoesOver ? "btn-over" : "btn-primary") btn-block" disabled="@_busy" @onclick="QuickAddAsync">
-                @(QuickGoesOver ? "Add anyway" : "Add Expense")
-            </button>
+            <div class="logger-actions">
+                <button type="button" class="btn @(QuickGoesOver ? "btn-over" : "btn-primary") btn-block" disabled="@_busy" @onclick="QuickAddAsync">
+                    @(QuickGoesOver ? "Add anyway" : "Add Expense")
+                </button>
+                <button type="button" class="fav-heart @(CurrentFavorite is not null ? "on" : "")" disabled="@_busy" @onclick="ToggleFavoriteAsync"
+                        aria-pressed="@(CurrentFavorite is not null ? "true" : "false")"
+                        aria-label="@(CurrentFavorite is not null ? "Remove from favorites" : "Save as favorite")"
+                        title="@(CurrentFavorite is not null ? "Remove from favorites" : "Save as favorite")">
+                    <Icon Name="heart" Size="22" />
+                </button>
+            </div>
+
+            @* Favorites: saved expenses, one tap to add. Red ones would go over budget, so they fill the form instead. *@
+            @if (FavoriteChips.Count > 0)
+            {
+                <div class="fav-bar">
+                    <span class="fav-bar-label">Favorites</span>
+                    <div class="fav-row">
+                        @foreach (var (f, c) in FavoriteChips)
+                        {
+                            var over = BudgetWarning.WillGoOver(f.Amount, _today.Remaining);
+                            <button type="button" class="fav-pill @(over ? "over" : "")" disabled="@_busy"
+                                    title="@(over ? "This would go over today's budget" : "Add in one tap")" @onclick="() => UseFavoriteAsync(f)">
+                                <span>@FavLabel(f, c)</span>
+                                <strong>@Fmt.Short(f.Amount)</strong>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
         </section>
 
         @* ---------- 5. Savings overview ---------- *@
@@ -182,6 +211,7 @@ else
         _categories = await CategoryService.GetAllAsync();
         _goals = await Goals.GetAllAsync();
         _recent = await Transactions.GetRecentAsync(5);
+        _favorites = await FavoriteService.GetAllAsync();
         _qCategory ??= _categories.FirstOrDefault()?.Id;
         await LoadStreakAsync();
     }
@@ -280,6 +310,91 @@ else
         await ReloadAllAsync();
     }
 
+    // ---------- Favorites (one-tap expenses) ----------
+    private List<Favorite> _favorites = [];
+
+    // Favorites with their category (skips any whose category is gone).
+    private List<(Favorite Fav, Category Cat)> FavoriteChips =>
+        _favorites
+            .Select(f => (Fav: f, Cat: _categories.FirstOrDefault(c => c.Id == f.CategoryId)))
+            .Where(x => x.Cat is not null)
+            .Select(x => (x.Fav, x.Cat!))
+            .ToList();
+
+    // "Lunch" if it has a description, otherwise the category name ("Fare").
+    private static string FavLabel(Favorite f, Category c) => string.IsNullOrWhiteSpace(f.Note) ? c.Name : f.Note!;
+
+    // The favorite that matches what's in the form right now (fills the heart).
+    private Favorite? CurrentFavorite =>
+        _qAmount is > 0m && !string.IsNullOrEmpty(_qCategory)
+            ? _favorites.FirstOrDefault(f => f.CategoryId == _qCategory && f.Amount == Math.Round(_qAmount.Value, 2, MidpointRounding.AwayFromZero))
+            : null;
+
+    // Tap a favorite: within budget it's added right away (with Undo);
+    // if it would go over, it fills the form so the warning and "Add anyway" show first.
+    private async Task UseFavoriteAsync(Favorite f)
+    {
+        if (_busy) return;
+        _qError = null;
+
+        if (BudgetWarning.WillGoOver(f.Amount, _today.Remaining))
+        {
+            _qAmount = f.Amount;
+            _qCategory = f.CategoryId;
+            _qNote = f.Note;
+            return;
+        }
+
+        _busy = true;
+        var result = await Transactions.AddExpenseAsync(new ExpenseInput { Amount = f.Amount, CategoryId = f.CategoryId, Note = f.Note });
+        _busy = false;
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not add the expense."); return; }
+
+        var cat = _categories.FirstOrDefault(c => c.Id == f.CategoryId);
+        var label = cat is null ? Fmt.Short(f.Amount) : $"{FavLabel(f, cat)} {Fmt.Short(f.Amount)}";
+        Toast.Success($"{label} added", "Undo", () => UndoFavoriteAsync(f));
+        await ReloadAllAsync();
+    }
+
+    // Undo: removes the newest matching expense from today.
+    private async Task UndoFavoriteAsync(Favorite f)
+    {
+        var today = await Transactions.GetTodayExpensesAsync();
+        var added = today.FirstOrDefault(t => t.CategoryId == f.CategoryId && t.Amount == f.Amount);
+        if (added is null) return;
+
+        await Transactions.DeleteAsync(added.Id);
+        Toast.Success("Expense removed");
+        await ReloadAllAsync();
+    }
+
+    // Heart button: saves what's in the form as a favorite, or removes it if it already is one.
+    private async Task ToggleFavoriteAsync()
+    {
+        _qError = null;
+        if (CurrentFavorite is { } existing) { await RemoveFavoriteAsync(existing); return; }
+
+        if (_qAmount is null or <= 0m) { _qError = "Enter an amount first, then tap the heart to save it."; return; }
+        if (string.IsNullOrEmpty(_qCategory)) { _qError = "Choose a category."; return; }
+
+        _busy = true;
+        var result = await FavoriteService.AddAsync(new ExpenseInput { Amount = _qAmount.Value, CategoryId = _qCategory, Note = _qNote });
+        _busy = false;
+        if (!result.Success) { _qError = result.Error; return; }
+
+        Toast.Success("Saved to favorites");
+        _favorites = await FavoriteService.GetAllAsync();
+    }
+
+    private async Task RemoveFavoriteAsync(Favorite f)
+    {
+        var result = await FavoriteService.DeleteAsync(f.Id);
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not remove the favorite."); return; }
+
+        Toast.Success("Removed from favorites");
+        _favorites = await FavoriteService.GetAllAsync();
+    }
+
     private async Task CategoryCreatedAsync(Category c)
     {
         _categories = await CategoryService.GetAllAsync();
@@ -309,6 +424,7 @@ else
 
         Toast.Success($"Category \"{_categoryToChange.Name}\" deleted");
         _categories = await CategoryService.GetAllAsync();
+        _favorites = await FavoriteService.GetAllAsync();   // its favorites were removed too
         if (_qCategory == _categoryToChange.Id) _qCategory = _categories.FirstOrDefault()?.Id;
     }
 

@@ -29,6 +29,7 @@ public static class ValidationRules
     public const int MaxGoalsPerUser = 10;
     public const int MaxCustomCategoriesPerUser = 12;
     public const int MinCategoriesPerUser = 3;
+    public const int MaxFavoritesPerUser = 6;
 
     //round off money to 2 decimal places
     public static decimal RoundMoney(decimal amount)

@@ -107,7 +107,11 @@ public class MongoCategoryService : ICategoryService
 
         // Only the category is deleted. Old expenses keep their own copy of its name, icon and color.
         var result = await _db.Categories.DeleteOneAsync(c => c.Id == id && c.UserId == user.Id);
-        return result.DeletedCount == 1 ? ServiceResult.Ok() : ServiceResult.Fail("Category not found.");
+        if (result.DeletedCount != 1) return ServiceResult.Fail("Category not found.");
+
+        // Favorites in this category can't be used anymore, so they go too.
+        await _db.Favorites.DeleteManyAsync(f => f.UserId == user.Id && f.CategoryId == id);
+        return ServiceResult.Ok();
     }
 
     /// <summary>

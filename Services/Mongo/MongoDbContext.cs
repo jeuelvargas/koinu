@@ -44,4 +44,5 @@ public class MongoDbContext
     public IMongoCollection<Category> Categories => _database!.GetCollection<Category>("categories");
     public IMongoCollection<Goal> Goals => _database!.GetCollection<Goal>("goals");
     public IMongoCollection<Transaction> Transactions => _database!.GetCollection<Transaction>("transactions");
+    public IMongoCollection<Favorite> Favorites => _database!.GetCollection<Favorite>("favorites");
 }

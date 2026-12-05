@@ -36,6 +36,7 @@ builder.Services.AddScoped<IGoalService, MongoGoalService>();
 builder.Services.AddScoped<ISavingsTransferService, MongoSavingsTransferService>();
 builder.Services.AddScoped<IHistoryService, MongoHistoryService>();
 builder.Services.AddScoped<IProfileService, MongoProfileService>();
+builder.Services.AddScoped<IFavoriteService, MongoFavoriteService>();
 
 // ------------------------------------------------------------------
 // SIGN IN WITH GOOGLE

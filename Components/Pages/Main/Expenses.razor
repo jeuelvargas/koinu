@@ -3,6 +3,7 @@
 @inject IBudgetService Budget
 @inject ITransactionService Transactions
 @inject ICategoryService CategoryService
+@inject IFavoriteService FavoriteService
 
 @* DAILY EXPENSES. Owner: first-half UI.
    Summary cards, today's list (edit / delete), category breakdown, empty state. *@
@@ -68,19 +69,55 @@ else
             }
         </section>
 
-        <section class="card" aria-labelledby="h-break">
-            <h2 id="h-break" class="card-title">Category breakdown</h2>
-            @foreach (var row in _breakdown)
-            {
-                <div class="breakdown">
-                    <div class="row-between">
-                        <span class="chip-inline"><span class="dot bg-@row.Color"></span>@row.Name</span>
-                        <strong>@Fmt.Peso(row.Total)</strong>
+        <div class="side-stack">
+            <section class="card" aria-labelledby="h-break">
+                <h2 id="h-break" class="card-title">Category breakdown</h2>
+                @foreach (var row in _breakdown)
+                {
+                    <div class="breakdown">
+                        <div class="row-between">
+                            <span class="chip-inline"><span class="dot bg-@row.Color"></span>@row.Name</span>
+                            <strong>@Fmt.Peso(row.Total)</strong>
+                        </div>
+                        <ProgressBar Percent="@PercentOf(row.Total)" Label="@row.Name" />
                     </div>
-                    <ProgressBar Percent="@PercentOf(row.Total)" Label="@row.Name" />
+                }
+            </section>
+
+            @* Favorites: saved on the Dashboard with the heart, managed here. *@
+            <section class="card" aria-labelledby="h-favs">
+                <div class="card-head">
+                    <h2 id="h-favs" class="card-title">Favorites</h2>
+                    <span class="muted small">@FavoriteRows.Count / @MaxFavorites</span>
                 </div>
-            }
-        </section>
+                @if (FavoriteRows.Count == 0)
+                {
+                    <p class="muted small fav-empty">
+                        No favorites yet. On the Dashboard, fill in an expense you log often and tap <Icon Name="heart" Size="13" /> to save it.
+                    </p>
+                }
+                else
+                {
+                    <div class="tx-list">
+                        @foreach (var (f, c) in FavoriteRows)
+                        {
+                            <div class="fav-item">
+                                <span class="tx-icon bg-@c.Color"><Icon Name="@c.Icon" Size="18" /></span>
+                                <span class="tx-text">
+                                    <span class="tx-name">@(string.IsNullOrWhiteSpace(f.Note) ? c.Name : f.Note)</span>
+                                    <span class="tx-meta">@(string.IsNullOrWhiteSpace(f.Note) ? "Favorite" : $"{c.Name} · Favorite")</span>
+                                </span>
+                                <strong class="fav-amount">@Fmt.Peso(f.Amount)</strong>
+                                <button type="button" class="icon-btn soft" aria-label="Edit favorite" title="Edit favorite"
+                                        @onclick="() => EditFavorite(f)"><Icon Name="edit" Size="16" /></button>
+                                <button type="button" class="icon-btn danger" aria-label="Remove favorite" title="Remove favorite"
+                                        @onclick="() => AskRemoveFavorite(f, c)"><Icon Name="trash" Size="16" /></button>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
     </div>
 }
 
@@ -88,6 +125,9 @@ else
 <TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="ReloadAllAsync" OnEdit="OpenEdit" />
 <ConfirmDialog @bind-Open="_confirmOpen" Danger="true" Title="Delete expense?" ConfirmText="Delete"
                Message="@DeleteMessage" OnConfirm="DeleteAsync" />
+<FavoriteModal @bind-Open="_favModalOpen" Editing="_favEditing" OnSaved="FavoriteSavedAsync" />
+<ConfirmDialog @bind-Open="_favConfirmOpen" Danger="true" Title="Remove favorite?" ConfirmText="Remove"
+               Message="@RemoveFavoriteMessage" OnConfirm="RemoveFavoriteAsync" />
 
 @code {
     private record Breakdown(string Name, string Color, decimal Total);
@@ -113,11 +153,64 @@ else
 
         // Total per category; built-in ones always show, custom ones only when used.
         var categories = await CategoryService.GetAllAsync();
+        _categoryList = categories;
+        _favorites = await FavoriteService.GetAllAsync();
         _breakdown = categories
             .Select(c => new Breakdown(c.Name, c.Color, _expenses.Where(e => e.CategoryId == c.Id).Sum(e => e.Amount)))
             .Where(b => b.Total > 0 || categories.Any(c => c.IsDefault && c.Name == b.Name))
             .OrderByDescending(b => b.Total)
             .ToList();
+    }
+
+    // ---------- Favorites ----------
+    private List<Favorite> _favorites = [];
+    private List<Category> _categoryList = [];
+    private const int MaxFavorites = 6;   // same as ValidationRules.MaxFavoritesPerUser
+
+    // Favorites with their category (skips any whose category is gone).
+    private List<(Favorite Fav, Category Cat)> FavoriteRows =>
+        _favorites
+            .Select(f => (Fav: f, Cat: _categoryList.FirstOrDefault(c => c.Id == f.CategoryId)))
+            .Where(x => x.Cat is not null)
+            .Select(x => (x.Fav, x.Cat!))
+            .ToList();
+
+    // Edit opens the "Edit favorite" pop-up.
+    private bool _favModalOpen;
+    private Favorite? _favEditing;
+
+    private void EditFavorite(Favorite f) { _favEditing = f; _favModalOpen = true; }
+
+    private async Task FavoriteSavedAsync()
+    {
+        _categoryList = await CategoryService.GetAllAsync();   // a new category may have been added in the pop-up
+        _favorites = await FavoriteService.GetAllAsync();
+    }
+
+    // Remove asks first, like deleting an expense.
+    private bool _favConfirmOpen;
+    private Favorite? _favToRemove;
+    private string _favToRemoveLabel = "";
+
+    private string RemoveFavoriteMessage =>
+        $"{_favToRemoveLabel} will be removed from your favorites. Your past expenses stay.";
+
+    private void AskRemoveFavorite(Favorite f, Category c)
+    {
+        _favToRemove = f;
+        _favToRemoveLabel = $"{(string.IsNullOrWhiteSpace(f.Note) ? c.Name : f.Note)} ({Fmt.Peso(f.Amount)})";
+        _favConfirmOpen = true;
+    }
+
+    private async Task RemoveFavoriteAsync()
+    {
+        if (_favToRemove is null) return;
+        var result = await FavoriteService.DeleteAsync(_favToRemove.Id);
+        _favToRemove = null;
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not remove the favorite."); return; }
+
+        Toast.Success("Removed from favorites");
+        _favorites = await FavoriteService.GetAllAsync();
     }
 
     private int PercentOf(decimal amount) =>
