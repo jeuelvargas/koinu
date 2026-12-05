@@ -1,0 +1,44 @@
+@page "/auth/finish"
+@layout PublicLayout
+@inject IExternalAuthService ExternalAuth
+@inject NavigationManager Nav
+
+@* Last step of "Continue with Google". The sign-in redirect lands here with a
+   one-time code, and this page swaps it for a logged-in session. *@
+
+<PageTitle>Signing in · KOINU</PageTitle>
+
+<div class="auth-page">
+    <div class="auth-card center">
+        <div class="auth-logo"><Logo Size="56" TextSize="30" Href="/" /></div>
+        <h1>Signing you in…</h1>
+        <p class="muted center">One moment, we are finishing your sign-in.</p>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "code")] public string? Code { get; set; }
+
+    // Runs once, in the browser tab, because saving the login needs the browser's storage.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var result = await ExternalAuth.CompleteAsync(Code);
+            if (result.Success)
+            {
+                Nav.NavigateTo("dashboard");
+                return;
+            }
+
+            Nav.NavigateTo("login?error=" + Uri.EscapeDataString(result.Error ?? ExternalErrors.Failed));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"External sign-in failed: {ex}");
+            Nav.NavigateTo("login?error=" + ExternalErrors.Failed);
+        }
+    }
+}

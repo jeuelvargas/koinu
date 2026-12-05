@@ -77,6 +77,11 @@ public class MongoAuthService : IAuthService
             return ServiceResult.Fail($"Account locked. Try again in {mins} minute(s).");
         }
 
+        // Accounts made with Google have no password (they always sign in with Google).
+        // BCrypt.Verify throws an error on an empty hash, so stop here with a clear message.
+        if (string.IsNullOrEmpty(user.PasswordHash))
+            return ServiceResult.Fail("This account signs in with Google. Use the Continue with Google button.");
+
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
             var attempts = user.FailedLoginAttempts + 1;

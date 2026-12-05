@@ -1,0 +1,25 @@
+@inject IExternalAuthService ExternalAuth
+@inject NavigationManager Nav
+
+@* "Continue with Google" buttons for Login and Register.
+   A button only shows when that provider has a ClientId and secret in the settings. *@
+
+@if (ExternalAuth.EnabledProviders.Count > 0)
+{
+    <div class="auth-divider"><span>or continue with</span></div>
+    <div class="auth-providers">
+        @foreach (var provider in ExternalAuth.EnabledProviders)
+        {
+            var name = provider;
+            <button type="button" class="btn btn-secondary btn-block" @onclick="() => Go(name)">
+                Continue with @name
+            </button>
+        }
+    </div>
+}
+
+@code {
+    // forceLoad: the address is handled by the server (it sends the browser to Google), not by a page.
+    private void Go(string provider) =>
+        Nav.NavigateTo($"auth/external/{provider.ToLowerInvariant()}", forceLoad: true);
+}

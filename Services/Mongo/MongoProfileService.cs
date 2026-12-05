@@ -68,6 +68,10 @@ public class MongoProfileService : IProfileService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
 
+        // Accounts made with Google have no password yet, and BCrypt.Verify throws on an empty hash.
+        if (string.IsNullOrEmpty(user.PasswordHash))
+            return ServiceResult.Fail("This account signs in with Google, so it has no password to change.");
+
         if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
             return ServiceResult.Fail("Current password is incorrect.");
 
