@@ -28,6 +28,7 @@ public static class ValidationRules
     // Item count limits per user
     public const int MaxGoalsPerUser = 10;
     public const int MaxCustomCategoriesPerUser = 12;
+    public const int MinCategoriesPerUser = 3;
 
     //round off money to 2 decimal places
     public static decimal RoundMoney(decimal amount)

@@ -72,8 +72,8 @@ else
                 </div>
             </div>
             <div class="field">
-                <span class="label">Category</span>
-                <CategoryPicker Categories="_categories" @bind-SelectedId="_qCategory" OnAddNew="() => _addCategory = true" />
+                <CategoryPicker Categories="_categories" @bind-SelectedId="_qCategory" OnAddNew="() => _addCategory = true"
+                                OnEdit="EditCategory" OnDelete="AskDeleteCategory" />
             </div>
             @if (_qError is not null) { <p class="form-error" role="alert">@_qError</p> }
             <button type="button" class="btn btn-primary btn-block" disabled="@_busy" @onclick="QuickAddAsync">Add Expense</button>
@@ -126,6 +126,9 @@ else
 @* Pop-ups used on this page *@
 <ExpenseModal @bind-Open="_expenseOpen" Existing="_editing" OnSaved="SavedAsync" />
 <CategoryModal @bind-Open="_addCategory" OnCreated="CategoryCreatedAsync" />
+<CategoryModal @bind-Open="_editCategoryOpen" Editing="_categoryToChange" OnUpdated="CategoryUpdatedAsync" />
+<ConfirmDialog @bind-Open="_deleteCategoryOpen" Danger="true" Title="Delete category?" ConfirmText="Delete"
+               Message="@DeleteCategoryMessage" OnConfirm="DeleteCategoryAsync" />
 <TransactionDetailModal @bind-Open="_detailOpen" Tx="_detail" OnChanged="SavedAsync" OnEdit="OpenEdit" />
 
 @code {
@@ -185,6 +188,32 @@ else
     {
         _categories = await CategoryService.GetAllAsync();
         _qCategory = c.Id;
+    }
+
+    // ---------- Edit / delete categories (pencil next to "Category") ----------
+    private bool _editCategoryOpen, _deleteCategoryOpen;
+    private Category? _categoryToChange;
+
+    private string DeleteCategoryMessage => $"Delete \"{_categoryToChange?.Name}\"? Your past expenses in it will stay.";
+
+    private void EditCategory(Category c) { _categoryToChange = c; _editCategoryOpen = true; }
+    private void AskDeleteCategory(Category c) { _categoryToChange = c; _deleteCategoryOpen = true; }
+
+    private async Task CategoryUpdatedAsync(Category c)
+    {
+        _categories = await CategoryService.GetAllAsync();
+        await ReloadAllAsync();   // recent transactions show the new name
+    }
+
+    private async Task DeleteCategoryAsync()
+    {
+        if (_categoryToChange is null) return;
+        var result = await CategoryService.DeleteAsync(_categoryToChange.Id);
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not delete the category."); return; }
+
+        Toast.Success($"Category \"{_categoryToChange.Name}\" deleted");
+        _categories = await CategoryService.GetAllAsync();
+        if (_qCategory == _categoryToChange.Id) _qCategory = _categories.FirstOrDefault()?.Id;
     }
 
     private void OpenAdd() { _editing = null; _expenseOpen = true; }

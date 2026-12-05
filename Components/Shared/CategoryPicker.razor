@@ -1,16 +1,49 @@
 @using Koinu.Services.Mongo
-@* Category chips + "New category" chip. Usage: <CategoryPicker Categories="cats" @bind-SelectedId="catId" OnAddNew="..." /> *@
-<div class="chip-grid @(Grid ? "two-col" : "")" role="radiogroup" aria-label="Category">
+@* Category label + chips + "New category" chip + pencil for edit mode.
+   Usage: <CategoryPicker Categories="cats" @bind-SelectedId="catId" OnAddNew="..." OnEdit="..." OnDelete="..." />
+   Edit mode: each chip gets an x (delete) and clicking the chip opens the edit pop-up. *@
+<div class="picker-head">
+    <span class="label">Category</span>
+    @if (OnEdit.HasDelegate)
+    {
+        if (_editMode)
+        {
+            <button type="button" class="link picker-done" @onclick="() => _editMode = false">Done</button>
+        }
+        else
+        {
+            <button type="button" class="icon-btn plain picker-edit" aria-label="Edit categories" title="Edit categories"
+                    @onclick="() => _editMode = true"><Icon Name="edit" Size="16" /></button>
+        }
+    }
+</div>
+
+<div class="chip-grid @(Grid ? "two-col" : "") @(_editMode ? "editing" : "")" role="@(_editMode ? "group" : "radiogroup")" aria-label="Category">
     @foreach (var c in Categories)
     {
         var selected = c.Id == SelectedId;
-        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
-                class="chip bg-@c.Color @(selected ? "selected" : "")" @onclick="() => SelectedIdChanged.InvokeAsync(c.Id)">
-            <Icon Name="@c.Icon" Size="16" />
-            <span>@c.Name</span>
-        </button>
+        if (_editMode)
+        {
+            <span class="chip-edit-wrap">
+                <button type="button" class="chip-delete" aria-label="@($"Delete {c.Name}")" @onclick="() => OnDelete.InvokeAsync(c)">
+                    <Icon Name="x" Size="12" />
+                </button>
+                <button type="button" class="chip bg-@c.Color" aria-label="@($"Edit {c.Name}")" @onclick="() => OnEdit.InvokeAsync(c)">
+                    <Icon Name="@c.Icon" Size="16" />
+                    <span>@c.Name</span>
+                </button>
+            </span>
+        }
+        else
+        {
+            <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
+                    class="chip bg-@c.Color @(selected ? "selected" : "")" @onclick="() => SelectedIdChanged.InvokeAsync(c.Id)">
+                <Icon Name="@c.Icon" Size="16" />
+                <span>@c.Name</span>
+            </button>
+        }
     }
-    @if (Categories.Count < ValidationRules.MaxCustomCategoriesPerUser)
+    @if (!_editMode && Categories.Count < ValidationRules.MaxCustomCategoriesPerUser)
     {
         <button type="button" class="chip chip-add" @onclick="OnAddNew">
             <Icon Name="plus" Size="16" />
@@ -18,12 +51,22 @@
         </button>
     }
 </div>
+@if (_editMode)
+{
+    <p class="muted tiny picker-hint">Tap a category to edit it, or × to delete it.</p>
+}
 
 @code {
     [Parameter] public IReadOnlyList<Category> Categories { get; set; } = [];
     [Parameter] public string? SelectedId { get; set; }
     [Parameter] public EventCallback<string> SelectedIdChanged { get; set; }
     [Parameter] public EventCallback OnAddNew { get; set; }
+    /// <summary>Clicked a chip in edit mode. Leave it out to hide the pencil.</summary>
+    [Parameter] public EventCallback<Category> OnEdit { get; set; }
+    /// <summary>Clicked the x on a chip in edit mode.</summary>
+    [Parameter] public EventCallback<Category> OnDelete { get; set; }
     /// <summary>Two equal columns (used in pop-ups and on phones).</summary>
     [Parameter] public bool Grid { get; set; }
+
+    private bool _editMode;
 }

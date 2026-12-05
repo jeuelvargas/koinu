@@ -89,6 +89,20 @@ select.input:disabled { cursor: not-allowed; opacity: .6; }
 .chip.selected { border-color: var(--primary); }
 .chip-add { background: var(--white); border: 1.5px dashed var(--primary); color: var(--primary); justify-content: center; }
 .chip-grid.two-col .chip-add { grid-column: 1 / -1; }
+/* "Category" label + pencil (edit mode) */
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.picker-head .label { margin: 0; }
+.picker-edit { width: 30px; height: 30px; color: var(--muted); }
+.picker-edit:hover { color: var(--primary); }
+.picker-done { background: none; border: 0; cursor: pointer; font-weight: 700; font-size: 13px; }
+.chip-edit-wrap { position: relative; display: inline-flex; }
+.chip-grid.two-col .chip-edit-wrap .chip { width: 100%; }
+.chip-delete { position: absolute; top: -9px; right: -9px; z-index: 1; width: 24px; height: 24px; padding: 0; line-height: 0; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; cursor: pointer; background: var(--white); color: var(--muted); box-shadow: 0 1px 3px rgba(59, 52, 69, .15); transition: background .15s, color .15s, border-color .15s; }
+.chip-delete:hover { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
+.chip-delete svg { display: block; width: 13px; height: 13px; }
+.chip-grid.editing .chip { animation: chip-wiggle .35s ease-in-out; }
+@keyframes chip-wiggle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-2deg); } 70% { transform: rotate(2deg); } }
+.picker-hint { margin: 8px 0 0; }
 .chip-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .chip-inline .dot { width: 12px; height: 12px; border-radius: 4px; }
 

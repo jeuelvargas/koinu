@@ -11,8 +11,8 @@
     </div>
 
     <div class="field">
-        <span class="label">Category</span>
-        <CategoryPicker Categories="_categories" @bind-SelectedId="_categoryId" OnAddNew="() => _addCategory = true" Grid="true" />
+        <CategoryPicker Categories="_categories" @bind-SelectedId="_categoryId" OnAddNew="() => _addCategory = true" Grid="true"
+                        OnEdit="EditCategory" OnDelete="AskDeleteCategory" />
     </div>
 
     <div class="field">
@@ -31,6 +31,9 @@
 </Modal>
 
 <CategoryModal @bind-Open="_addCategory" OnCreated="CategoryCreatedAsync" />
+<CategoryModal @bind-Open="_editCategoryOpen" Editing="_categoryToChange" OnUpdated="CategoryUpdatedAsync" />
+<ConfirmDialog @bind-Open="_deleteCategoryOpen" Danger="true" Title="Delete category?" ConfirmText="Delete"
+               Message="@DeleteCategoryMessage" OnConfirm="DeleteCategoryAsync" />
 
 @code {
     [Parameter] public bool Open { get; set; }
@@ -66,6 +69,31 @@
     {
         _categories = await CategoryService.GetAllAsync();
         _categoryId = c.Id;
+    }
+
+    // ---------- Edit / delete categories (pencil next to "Category") ----------
+    private bool _editCategoryOpen, _deleteCategoryOpen;
+    private Category? _categoryToChange;
+
+    private string DeleteCategoryMessage => $"Delete \"{_categoryToChange?.Name}\"? Your past expenses in it will stay.";
+
+    private void EditCategory(Category c) { _categoryToChange = c; _editCategoryOpen = true; }
+    private void AskDeleteCategory(Category c) { _categoryToChange = c; _deleteCategoryOpen = true; }
+
+    private async Task CategoryUpdatedAsync(Category c)
+    {
+        _categories = await CategoryService.GetAllAsync();
+    }
+
+    private async Task DeleteCategoryAsync()
+    {
+        if (_categoryToChange is null) return;
+        var result = await CategoryService.DeleteAsync(_categoryToChange.Id);
+        if (!result.Success) { Toast.Error(result.Error ?? "Could not delete the category."); return; }
+
+        Toast.Success($"Category \"{_categoryToChange.Name}\" deleted");
+        _categories = await CategoryService.GetAllAsync();
+        if (_categoryId == _categoryToChange.Id) _categoryId = _categories.FirstOrDefault()?.Id;
     }
 
     private async Task SaveAsync()
