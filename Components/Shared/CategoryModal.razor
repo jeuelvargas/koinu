@@ -1,9 +1,9 @@
 @inject ICategoryService Categories
 @inject ToastService Toast
 
-@* "New category" pop-up: name + icon + color. Opened from any category picker. *@
-<Modal Open="Open" OpenChanged="OpenChanged" Title="New category"
-       Subtitle="Add your own spending category. It will appear everywhere you choose a category.">
+@* "New category" / "Edit category" pop-up: name + icon + color. Pass Editing to edit one. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="@(Editing is null ? "New category" : "Edit category")"
+       Subtitle="@(Editing is null ? "Add your own spending category. It will appear everywhere you choose a category." : "Changes also update your past expenses in this category.")">
     <div class="field">
         <label for="cat-name">Category name</label>
         <input id="cat-name" class="input" maxlength="24" placeholder="e.g. Milk tea" @bind="_name" @bind:event="oninput" />
@@ -44,7 +44,7 @@
 
     <div class="modal-actions">
         <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Cancel</button>
-        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">Add Category</button>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">@(Editing is null ? "Add Category" : "Save changes")</button>
     </div>
 </Modal>
 
@@ -53,6 +53,10 @@
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     /// <summary>Gives the new category back so the picker can select it.</summary>
     [Parameter] public EventCallback<Category> OnCreated { get; set; }
+    /// <summary>The category to edit, or null to add a new one.</summary>
+    [Parameter] public Category? Editing { get; set; }
+    /// <summary>Called after an edit is saved so the page can refresh.</summary>
+    [Parameter] public EventCallback<Category> OnUpdated { get; set; }
 
     private string _name = "";
     private string _icon = "coffee";
@@ -64,19 +68,35 @@
     protected override void OnParametersSet()
     {
         // Reset the form each time the pop-up opens.
-        if (Open && !_wasOpen) { _name = ""; _icon = "coffee"; _color = "pink"; _error = null; }
+        if (Open && !_wasOpen)
+        {
+            _name = Editing?.Name ?? "";
+            _icon = Editing?.Icon ?? "coffee";
+            _color = Editing?.Color ?? "pink";
+            _error = null;
+        }
         _wasOpen = Open;
     }
 
     private async Task SaveAsync()
     {
         _busy = true;
-        var result = await Categories.CreateAsync(_name, _icon, _color);
+        var result = Editing is null
+            ? await Categories.CreateAsync(_name, _icon, _color)
+            : await Categories.UpdateAsync(Editing.Id, _name, _icon, _color);
         _busy = false;
         if (!result.Success) { _error = result.Error; return; }
 
-        Toast.Success($"New category \"{result.Value!.Name}\" added");
         await OpenChanged.InvokeAsync(false);
-        await OnCreated.InvokeAsync(result.Value);
+        if (Editing is null)
+        {
+            Toast.Success($"New category \"{result.Value!.Name}\" added");
+            await OnCreated.InvokeAsync(result.Value);
+        }
+        else
+        {
+            Toast.Success($"Category \"{result.Value!.Name}\" updated");
+            await OnUpdated.InvokeAsync(result.Value);
+        }
     }
 }
