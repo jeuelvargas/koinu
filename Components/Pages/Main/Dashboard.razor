@@ -4,6 +4,7 @@
 @inject ITransactionService Transactions
 @inject IGoalService Goals
 @inject ICategoryService CategoryService
+@inject IHistoryService HistoryData
 
 @* DASHBOARD (bento layout). Owner: first-half UI.
    Areas: allowance, budget health, quick actions, quick expense logger, savings overview, recent transactions. *@
@@ -40,16 +41,23 @@ else
             </div>
         </section>
 
-        @* ---------- 2. Budget health (lavender = on track, soft red = overspent) ---------- *@
-        <section class="card health area-health @(_today.Overspent ? "health-over" : "health-ok")" aria-label="Budget health">
-            <span class="health-tag"><span class="badge-dot"></span>@(_today.Overspent ? "OVERSPENT" : "ON TRACK")</span>
-            <p class="health-msg">
-                @(_today.Overspent
-                    ? "You went over today's budget. Transfers are paused until tomorrow."
-                    : "You're doing great! You're within your budget.")
-            </p>
-            <span class="health-amount">@Fmt.Peso(_today.Remaining)</span>
-            <span class="muted small">@(_today.Overspent ? "over your allowance" : "remaining today")</span>
+        @* ---------- 2. Koin Streak (always lavender) ---------- *@
+        <section class="card health health-ok area-health" aria-labelledby="h-streak">
+            <h2 id="h-streak" class="card-title">Koin Streak</h2>
+            <p class="health-msg">@StreakMessage</p>
+            <span class="streak @(_streak > 0 && !_today.Overspent ? "" : "off")"><svg class="flame" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F28A3A" d="M12 2c.5 3.2 3 5 4.7 7.3C18.3 11.4 19 13.3 19 15.2 19 19 15.9 22 12 22s-7-3-7-6.8c0-2.4 1.1-4.3 2.6-5.9.3 1.5 1 2.6 2.1 3.2C9.4 9.1 10.3 5.2 12 2z"/><path fill="#F5C542" d="M12 9.5c.4 2 1.9 3.1 2.9 4.6.6.9.9 1.8.9 2.8 0 2.3-1.7 4.1-3.8 4.1s-3.8-1.8-3.8-4.1c0-1.4.6-2.5 1.5-3.4.2.9.6 1.5 1.2 1.8-.1-2.1.2-4 1.1-5.8z"/><path fill="#FCEDB8" d="M12 15c.3 1.1 1.3 1.8 1.6 2.9.1.3.1.5.1.8 0 1.1-.8 2-1.7 2s-1.7-.9-1.7-2c0-1 .5-1.8 1.1-2.5.2.5.5.8.8.9-.2-.7-.3-1.3-.2-2.1z"/></svg>@StreakText</span>
+            <div class="streak-week" aria-label="This week">
+                @foreach (var d in _week)
+                {
+                    <div class="streak-day">
+                        <span class="coin @d.State">
+                            @if (d.State.StartsWith("ok")) { <Icon Name="check" Size="12" /> }
+                            else if (d.State is "over" or "missed") { <Icon Name="x" Size="12" /> }
+                        </span>
+                        <span class="coin-label @(d.IsToday ? "today" : "")">@d.Letter</span>
+                    </div>
+                }
+            </div>
         </section>
 
          @* ---------- 3. Spending chart (Week / Month) ---------- *@
@@ -162,6 +170,74 @@ else
         _goals = await Goals.GetAllAsync();
         _recent = await Transactions.GetRecentAsync(5);
         _qCategory ??= _categories.FirstOrDefault()?.Id;
+        await LoadStreakAsync();
+    }
+
+     // ---------- Koin Streak (Dashboard card) ----------
+    private int _streak;
+    private List<WeekDay> _week = [];
+    private record WeekDay(string Letter, string State, bool IsToday);
+
+    private string StreakMessage =>
+        _today.Overspent ? "Today went over budget."
+        : _streak > 0 ? "You're doing great!"
+        : "Start your streak today!";
+
+    private string StreakText =>
+        _today.Overspent ? "Relight it tomorrow!"
+        : _streak > 0 ? $"{_streak} {(_streak == 1 ? "day" : "days")} in a row within budget"
+        : "0 days so far";
+
+    // Loads expenses per day, then counts the streak (no limit) and builds this week's coin row.
+    private async Task LoadStreakAsync()
+    {
+        var today = DateTime.Today;
+        var allowance = User.DailyAllowance;
+        var spent = new Dictionary<DateTime, decimal>();
+        var loadedFrom = today.AddDays(1);
+
+        // Loads older days in blocks of 60 only when they are needed.
+        async Task LoadBackTo(DateTime day)
+        {
+            while (day < loadedFrom)
+            {
+                var from = loadedFrom.AddDays(-60);
+                var items = await HistoryData.GetRangeAsync(from, loadedFrom.AddDays(-1));
+                foreach (var t in items.Where(t => t.Type == TransactionType.Expense))
+                {
+                    var d = (t.Date.Kind == DateTimeKind.Utc ? t.Date.ToLocalTime() : t.Date).Date;
+                    spent[d] = spent.GetValueOrDefault(d) + t.Amount;
+                }
+                loadedFrom = from;
+            }
+        }
+
+        // Streak: days in a row with expenses logged and within the allowance.
+        // If nothing is logged today yet, it counts from yesterday.
+        await LoadBackTo(today);
+        var day = spent.ContainsKey(today) ? today : today.AddDays(-1);
+        _streak = 0;
+        while (_streak < 3650)
+        {
+            await LoadBackTo(day);
+            if (!spent.TryGetValue(day, out var amount) || amount > allowance) break;
+            _streak++;
+            day = day.AddDays(-1);
+        }
+
+        // This week's coins, Monday to Sunday.
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        await LoadBackTo(monday);
+        _week = Enumerable.Range(0, 7).Select(i =>
+        {
+            var d = monday.AddDays(i);
+            var has = spent.TryGetValue(d, out var amount);
+            var state = d > today ? "future"
+                : d == today ? (amount > allowance ? "over" : has ? "ok today" : "today")
+                : !has ? "none"
+                : amount > allowance ? "missed" : "ok";
+            return new WeekDay(d.ToString("ddd")[..1], state, d == today);
+        }).ToList();
     }
 
     private async Task QuickAddAsync()

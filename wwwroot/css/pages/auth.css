@@ -14,6 +14,7 @@
 .auth-card h1 { text-align: center; font-size: 26px; font-weight: 500; }
 .auth-form { margin-top: 8px; display: flex; flex-direction: column; }
 .auth-form .row-between { margin-bottom: 16px; }
+.auth-form > .checkbox { margin: 4px 0 16px; }
 
 @media (max-width: 900px) {
   .auth-coin { display: none; }
