@@ -135,8 +135,8 @@ else
         {
             var total = _bars.Sum(b => b.Spent);
             var avg = _daysCounted > 0 ? total / _daysCounted : 0m;
-            var period = _month ? $"in {DateTime.Today:MMMM}" : "in the last 7 days";
-            return $"Spent {Fmt.Peso(total)} {period} · about {Fmt.Peso(avg)} a day";
+            var period = _month ? $"in {DateTime.Today:MMMM}" : "in 7 days";
+            return $"Spent {Fmt.Peso(total)} {period} · avg {Fmt.Peso(avg)}/day";
         }
     }
 

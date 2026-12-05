@@ -19,12 +19,12 @@
 .allowance-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 16px; align-items: center; }
 .remaining { background: var(--butter); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
 .remaining .stat-label { color: var(--primary); }
-.remaining-value { font-family: var(--font-head); font-size: 36px; font-weight: 600; color: var(--primary); line-height: 1.1; }
+.remaining-value { font-family: var(--font-head); font-size: 32px; font-weight: 600; color: var(--primary); line-height: 1.1; }
 .remaining.over { background: var(--softred); }
 .remaining.over .stat-label, .remaining.over .remaining-value { color: var(--danger); }
 
 /* Budget health */
-.health { border: 0; gap: 10px; }
+.health { border: 0; gap: 10px; justify-content: center; }
 .health-ok { background: var(--lavender); }
 .health-over { background: var(--softred); }
 .health-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--primary); }
@@ -32,6 +32,24 @@
 .health-amount { font-family: var(--font-head); font-size: 34px; font-weight: 600; color: var(--primary); }
 .health-over .health-tag, .health-over .health-amount { color: var(--danger); }
 .health-over .health-msg { color: var(--charcoal); }
+.streak { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--primary); }
+.streak .flame { flex: 0 0 auto; width: 26px; height: 26px; }
+.streak.off { color: var(--muted); }
+.streak.off .flame { filter: grayscale(1); opacity: .5; }
+
+/* Koin Streak: this week's coins */
+.streak-week { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(91, 62, 150, .15); }
+.streak-day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.coin { position: relative; width: 29px; height: 29px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: var(--white); }
+.coin.ok { background: var(--gold); color: #5B3E2A; }
+.coin.ok::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 1.5px dashed #D9A91E; }
+.coin.today { box-shadow: 0 0 0 1.7px var(--lavender), 0 0 0 3.7px var(--primary); }
+.coin.over { box-shadow: 0 0 0 1.7px var(--lavender), 0 0 0 3.7px var(--primary); background: rgba(140, 133, 151, .2); color: var(--muted); }
+.coin.missed { background: rgba(140, 133, 151, .2); color: var(--muted); }
+.coin.none { opacity: .6; }
+.coin.future { background: transparent; border: 2px dashed rgba(140, 133, 151, .5); }
+.coin-label { font-size: 11px; font-weight: 500; color: var(--muted); }
+.coin-label.today { color: var(--primary); font-weight: 700; }
 
 /* Spending chart: soft bar graph (Components/Shared/SpendingChart.razor) */
 .sbar-head { margin-bottom: 12px; }
@@ -84,5 +102,11 @@
   .sbar-value { font-size: 10px; }
   .logger-fields { grid-template-columns: 1fr; gap: 0; }
   .logger-fields .field { margin-bottom: 14px; }
-  .remaining-value { font-size: 32px; }
+    /* Phone: smaller top cards so the expense logger is closer */
+  .remaining { padding: 12px 16px; border-radius: 14px; }
+  .remaining-value { font-size: 26px; }
+  .health { padding: 14px 16px; gap: 4px; }
+  .health-msg { font-size: 15px; }
+  .streak { font-size: 16px; }
+  .coin { width: 26px; height: 26px; }
 }
