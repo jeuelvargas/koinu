@@ -93,6 +93,26 @@
 .logger-fields .field { margin-bottom: 0; }
 .area-logger .budget-warn { margin: 0; }
 
+/* Quick add: favorites under the Add button, as quiet outline pills */
+.fav-bar { display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--border); }
+.fav-bar-label { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+.fav-row { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.fav-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--white); font-size: 12px; font-weight: 600; color: var(--charcoal); cursor: pointer; transition: border-color .15s, background .15s; }
+.fav-pill strong { color: var(--primary); }
+.fav-pill:hover:not(:disabled) { border-color: var(--primary); background: var(--lavender); }
+.fav-pill:disabled { cursor: default; }
+.fav-pill.over { border: 1.5px dashed var(--danger); background: var(--softred); color: var(--danger); }
+.fav-pill.over strong { color: var(--danger); }
+
+/* Heart next to Add Expense: outline, fills pink when saved */
+.logger-actions { display: flex; gap: 10px; align-items: stretch; }
+.logger-actions .btn-block { flex: 1; width: auto; }
+.fav-heart { flex: 0 0 auto; width: 52px; border-radius: var(--radius-btn); border: 1.5px solid var(--border); background: var(--white); color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: color .15s, border-color .15s; }
+.fav-heart:hover:not(:disabled) { color: var(--rose); border-color: var(--rose); }
+.fav-heart.on { color: var(--rose); border-color: var(--rose); }
+.fav-heart.on svg { fill: var(--rose); animation: heart-pop .3s ease-out; }
+@keyframes heart-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
 /* Savings overview */
 .mini-goals { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .mini-goal { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; color: var(--charcoal); font-size: 13px; font-weight: 600; }
@@ -115,6 +135,9 @@
   .sbar-value { font-size: 10px; }
   .logger-fields { grid-template-columns: 1fr; gap: 0; }
   .logger-fields .field { margin-bottom: 14px; }
+  /* Favorites on phones: label + pencil on top, pills wrap underneath at full width */
+  .fav-bar { flex-wrap: wrap; row-gap: 8px; }
+  .fav-row { order: 3; flex-basis: 100%; }
     /* Phone: smaller top cards so the expense logger is closer */
   .remaining { padding: 12px 16px; border-radius: 14px; }
   .remaining-value { font-size: 26px; }

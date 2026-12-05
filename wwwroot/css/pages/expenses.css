@@ -16,6 +16,15 @@
 
 .breakdown { display: flex; flex-direction: column; gap: 8px; }
 
+/* Right column: Category breakdown + Favorites */
+.side-stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.fav-empty { margin: 0; line-height: 1.5; }
+.fav-empty .icon { color: var(--rose); vertical-align: -2px; }
+.fav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--border); }
+.fav-amount { font-size: 14px; color: var(--primary); white-space: nowrap; }
+.fav-item .icon-btn { flex: 0 0 auto; }
+.fav-item .icon-btn + .icon-btn { margin-left: -6px; }
+
 @media (max-width: 900px) {
   /* Three small boxes side by side instead of three tall ones */
   .summary-row { gap: 8px; margin-bottom: 16px; }
@@ -26,4 +35,5 @@
   /* Edit / delete live in the pop-up that opens when you tap an expense */
   .row-actions { display: none; }
   .tap-hint { margin: -8px 0 12px; }
+  .side-stack { gap: 16px; }
 }
