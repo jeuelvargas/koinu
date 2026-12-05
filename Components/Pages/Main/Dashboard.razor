@@ -34,6 +34,13 @@ else
             <div class="allowance-row">
                 <div class="stat"><span class="stat-label">Daily allowance</span><span class="stat-value">@Fmt.Peso(_today.Allowance)</span></div>
                 <div class="stat"><span class="stat-label">Total expenses</span><span class="stat-value">@Fmt.Peso(_today.Spent)</span></div>
+                @if (_today.Allowance > 0)
+                {
+                    <div class="budget-use @UseLevel">
+                        <ProgressBar Percent="UsedPercent" Label="Budget used today" />
+                        <span class="budget-use-note"><strong>@UsedPercent%</strong> of today's budget used</span>
+                    </div>
+                }
                 <div class="remaining @(_today.Overspent ? "over" : "")">
                     <span class="stat-label">Remaining balance</span>
                     <span class="remaining-value">@Fmt.Peso(_today.Remaining)</span>
@@ -79,12 +86,15 @@ else
                     <input id="q-note" class="input" maxlength="60" placeholder="e.g. Jeepney to school" @bind="_qNote" />
                 </div>
             </div>
+            <BudgetWarning Amount="_qAmount" Remaining="_today.Remaining" />
             <div class="field">
                 <CategoryPicker Categories="_categories" @bind-SelectedId="_qCategory" OnAddNew="() => _addCategory = true"
                                 OnEdit="EditCategory" OnDelete="AskDeleteCategory" />
             </div>
             @if (_qError is not null) { <p class="form-error" role="alert">@_qError</p> }
-            <button type="button" class="btn btn-primary btn-block" disabled="@_busy" @onclick="QuickAddAsync">Add Expense</button>
+            <button type="button" class="btn @(QuickGoesOver ? "btn-over" : "btn-primary") btn-block" disabled="@_busy" @onclick="QuickAddAsync">
+                @(QuickGoesOver ? "Add anyway" : "Add Expense")
+            </button>
         </section>
 
         @* ---------- 5. Savings overview ---------- *@
@@ -242,6 +252,16 @@ else
             return new WeekDay(d.ToString("ddd")[..1], state, d == today);
         }).ToList();
     }
+
+    // ---------- Budget used bar + overspend warning ----------
+    // Used = allowance minus what is left (same math as "Remaining balance").
+    private int UsedPercent => _today.Allowance <= 0 ? 0
+        : (int)Math.Round((_today.Allowance - _today.Remaining) / _today.Allowance * 100);
+
+    // Purple under 80%, gold at 80% or more, red when over.
+    private string UseLevel => _today.Overspent ? "over" : UsedPercent >= 80 ? "near" : "";
+
+    private bool QuickGoesOver => BudgetWarning.WillGoOver(_qAmount, _today.Remaining);
 
     private async Task QuickAddAsync()
     {

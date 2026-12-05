@@ -1,5 +1,6 @@
 @inject ITransactionService Transactions
 @inject ICategoryService CategoryService
+@inject IBudgetService Budget
 @inject ToastService Toast
 
 @* Add Expense / Edit Expense pop-up. Pass Existing to edit an expense. *@
@@ -9,6 +10,7 @@
         <input id="exp-amount" class="input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
                @bind="_amount" @bind:event="oninput" />
     </div>
+    @if (_checkBudget) { <BudgetWarning Amount="_amount" Remaining="_remaining" /> }
 
     <div class="field">
         <CategoryPicker Categories="_categories" @bind-SelectedId="_categoryId" OnAddNew="() => _addCategory = true" Grid="true"
@@ -24,8 +26,8 @@
 
     <div class="modal-actions">
         <button type="button" class="btn btn-secondary" @onclick="() => OpenChanged.InvokeAsync(false)">Cancel</button>
-        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">
-            @(Existing is null ? "Save Expense" : "Save changes")
+        <button type="button" class="btn @(GoesOver ? "btn-over" : "btn-primary")" disabled="@_busy" @onclick="SaveAsync">
+            @(GoesOver ? (Existing is null ? "Add anyway" : "Save anyway") : (Existing is null ? "Save Expense" : "Save changes"))
         </button>
     </div>
 </Modal>
@@ -52,6 +54,11 @@
     private bool _addCategory;
     private bool _wasOpen;
 
+    // Budget warning: only for today's expenses (editing an old day doesn't change today's budget).
+    private bool _checkBudget;
+    private decimal _remaining;
+    private bool GoesOver => _checkBudget && BudgetWarning.WillGoOver(_amount, _remaining);
+
     protected override async Task OnParametersSetAsync()
     {
         if (Open && !_wasOpen)
@@ -61,9 +68,20 @@
             _categoryId = Existing?.CategoryId ?? _categories.FirstOrDefault()?.Id;
             _note = Existing?.Note;
             _error = null;
+
+            // What is left today. When editing today's expense, its old amount is given back first.
+            var editingToday = Existing is not null && ToLocal(Existing.Date).Date == DateTime.Today;
+            _checkBudget = Existing is null || editingToday;
+            if (_checkBudget)
+            {
+                var today = await Budget.GetTodaySummaryAsync();
+                _remaining = today.Remaining + (editingToday ? Existing!.Amount : 0m);
+            }
         }
         _wasOpen = Open;
     }
+
+    private static DateTime ToLocal(DateTime d) => d.Kind == DateTimeKind.Utc ? d.ToLocalTime() : d;
 
     private async Task CategoryCreatedAsync(Category c)
     {

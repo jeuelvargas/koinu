@@ -1,0 +1,24 @@
+@* Soft budget warning, shown under the amount while typing.
+   It appears only when this expense would go over today's budget; it never blocks adding.
+   Usage: <BudgetWarning Amount="_amount" Remaining="_remaining" /> *@
+@if (WillGoOver(Amount, Remaining))
+{
+    <p class="budget-warn" role="status">
+        <Icon Name="alert" Size="16" />
+        <span>@Message</span>
+    </p>
+}
+
+@code {
+    /// <summary>The amount being typed.</summary>
+    [Parameter] public decimal? Amount { get; set; }
+    /// <summary>What is left of today's budget before this expense.</summary>
+    [Parameter] public decimal Remaining { get; set; }
+
+    /// <summary>True when the amount is more than what is left. Pages use it to change the button to "Add anyway".</summary>
+    public static bool WillGoOver(decimal? amount, decimal remaining) => amount is > 0m && amount.Value > remaining;
+
+    private string Message => Remaining >= 0
+        ? $"This puts you {Fmt.Peso(Amount!.Value - Remaining)} over today's budget."
+        : $"You're already over today's budget. This adds {Fmt.Peso(Amount!.Value)} more.";
+}

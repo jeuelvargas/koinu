@@ -23,6 +23,12 @@
 .btn-sm { height: 36px; padding: 0 14px; font-size: 13px; }
 .btn-lg { height: 52px; padding: 0 26px; font-size: 15px; }
 .btn-block { width: 100%; }
+/* "Add anyway": shown when an expense would go over today's budget */
+.btn-over { background: var(--danger); color: var(--on-primary); }
+.btn-over:hover:not(:disabled) { filter: brightness(.92); }
+/* Soft budget warning under the amount (Components/Shared/BudgetWarning.razor) */
+.budget-warn { display: flex; align-items: flex-start; gap: 8px; margin: -4px 0 14px; padding: 9px 12px; border-radius: 12px; background: var(--softred); color: var(--danger); font-size: 13px; font-weight: 500; line-height: 1.4; }
+.budget-warn .icon { flex: 0 0 auto; margin-top: 1px; }
 
 .link { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; font-size: 13px; }
 
@@ -190,4 +196,5 @@ select.input:disabled { cursor: not-allowed; opacity: .6; }
 
   .chip-grid:not(.two-col) { display: grid; grid-template-columns: 1fr 1fr; }
   .chip-grid:not(.two-col) .chip-add { grid-column: 1 / -1; }
+  .chip-grid:not(.two-col) .chip { width: 100%; }   /* chips fill their column, like the expense pop-up */
 }
