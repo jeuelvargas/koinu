@@ -41,6 +41,8 @@
 :root[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, .6); }
 :root[data-theme="dark"] .land-nav { background: rgba(13, 11, 17, .9); }
 :root[data-theme="dark"] .btn-danger:hover:not(:disabled) { background: #5A2A34; }
+:root[data-theme="dark"] .budget-use.near .progress-fill { background: var(--gold); }
+:root[data-theme="dark"] .budget-use.near .budget-use-note strong { color: var(--gold); }
 :root[data-theme="dark"] .toggle { background: #4A4256; }
 :root[data-theme="dark"] .toggle.on { background: var(--primary); }
 :root[data-theme="dark"] .toggle-knob { background: #FFFFFF; }
