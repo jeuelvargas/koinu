@@ -54,6 +54,19 @@ public class MongoProfileService : IProfileService
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
 
+        if (enabled)
+        {
+            if (string.IsNullOrEmpty(goalId))
+                return ServiceResult.Fail("Choose a goal for Auto-Save.");
+
+            var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
+            if (goal is null)
+                return ServiceResult.Fail("Selected Auto-Save goal was not found.");
+
+            if (goal.Saved >= goal.Target)
+                return ServiceResult.Fail($"\"{goal.Name}\" has already reached 100%. Pick another goal or raise its target.");
+        }
+
         var update = Builders<UserProfile>.Update
             .Set(u => u.AutoSaveEnabled, enabled)
             .Set(u => u.AutoSaveGoalId, enabled ? goalId : null);

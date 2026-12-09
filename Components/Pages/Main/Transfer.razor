@@ -71,12 +71,14 @@ else
                 <div class="goal-pick" role="radiogroup" aria-label="Savings goal">
                     @foreach (var g in _goals)
                     {
-                        var selected = g.Id == _goalId;
-                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" disabled="@_today.Overspent"
+                        var isFull = g.Saved >= g.Target;
+                        var selected = g.Id == _goalId && !isFull;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
+                                disabled="@(_today.Overspent || isFull)"
                                 class="pick bg-@g.Color @(selected ? "selected" : "")" @onclick="() => _goalId = g.Id">
                             <span class="pick-icon"><Icon Name="@g.Icon" Size="16" /></span>
                             <span class="pick-name">@g.Name</span>
-                            <span class="pick-amount">@Fmt.Short(g.Saved) / @Fmt.Short(g.Target)</span>
+                            <span class="pick-amount">@(isFull ? "Completed (100%)" : $"{Fmt.Short(g.Saved)} / {Fmt.Short(g.Target)}")</span>
                         </button>
                     }
                 </div>
@@ -151,29 +153,53 @@ else
     private bool _detailOpen;
     private Transaction? _detail;
 
-    private bool CanTransfer =>
-        !_today.Overspent && _amount > 0m && _amount <= _today.Remaining && _goalId is not null;
+    private Goal? SelectedGoal => _goals.FirstOrDefault(g => g.Id == _goalId);
+    private decimal SelectedGoalNeeded => SelectedGoal is null ? 0m : Math.Max(0m, SelectedGoal.Target - SelectedGoal.Saved);
 
-    private string? AmountHint =>
-        _amount > _today.Remaining && !_today.Overspent ? $"You only have {Fmt.Peso(_today.Remaining)} left today." : null;
+    private bool CanTransfer =>
+        !_today.Overspent
+        && _amount > 0m
+        && _amount <= _today.Remaining
+        && SelectedGoal is not null
+        && SelectedGoalNeeded > 0m
+        && _amount <= SelectedGoalNeeded;
+
+    private string? AmountHint
+    {
+        get
+        {
+            if (_today.Overspent || _amount is null or <= 0m) return null;
+            if (_amount > _today.Remaining)
+                return $"You only have {Fmt.Peso(_today.Remaining)} left today.";
+            if (SelectedGoal is not null && SelectedGoalNeeded <= 0m)
+                return $"\"{SelectedGoal.Name}\" has already reached 100%.";
+            if (SelectedGoal is not null && _amount > SelectedGoalNeeded)
+                return $"You only need {Fmt.Peso(SelectedGoalNeeded)} more to finish \"{SelectedGoal.Name}\".";
+            return null;
+        }
+    }
 
     private string TransferText => CanTransfer ? $"Transfer {Fmt.Peso(_amount ?? 0)}" : "Transfer";
 
-    private string? AutoGoalId => User.AutoSaveGoalId ?? _goals.FirstOrDefault()?.Id;
+    private string? AutoGoalId =>
+        User.AutoSaveGoalId ?? _goals.FirstOrDefault(g => g.Saved < g.Target)?.Id ?? _goals.FirstOrDefault()?.Id;
 
     protected override async Task LoadAsync()
     {
         _today = await Budget.GetTodaySummaryAsync();
         _goals = await Goals.GetAllAsync();
 
-        // Pick the Auto-Save goal (or the first goal) the first time.
-        if (_goalId is null || _goals.All(g => g.Id != _goalId))
-            _goalId = AutoGoalId;
+        // Pick an incomplete goal by default; clear selection if the current goal just reached 100%.
+        var current = _goals.FirstOrDefault(g => g.Id == _goalId);
+        if (current is null || current.Saved >= current.Target)
+        {
+            _goalId = _goals.FirstOrDefault(g => g.Saved < g.Target)?.Id;
+        }
 
         var today = await History.GetRangeAsync(DateTime.Today, DateTime.Today);
         _todayTransfers = today
-            .Where(t => t.Type == TransactionType.Savings && t.Source != SavingsSource.AddMoney)
-            .ToList();
+                .Where(t => t.Type == TransactionType.Savings)
+                .ToList();
     }
 
    private async Task TransferAsync()
