@@ -33,6 +33,13 @@ public class MongoSavingsTransferService : ISavingsTransferService
         var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
         if (goal is null) return ServiceResult.Fail("Goal not found.");
 
+        var needed = ValidationRules.RoundMoney(goal.Target - goal.Saved);
+        if (needed <= 0m)
+            return ServiceResult.Fail($"\"{goal.Name}\" has already reached its target quota.");
+
+        if (rounded > needed)
+            return ServiceResult.Fail($"You only need ₱{needed:N2} more to reach this goal's target.");
+
         var update = Builders<Goal>.Update.Inc(g => g.Saved, rounded);
         await _db.Goals.UpdateOneAsync(g => g.Id == goalId && g.UserId == user.Id, update);
 

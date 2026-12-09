@@ -9,11 +9,13 @@ public class MongoGoalService : IGoalService
 {
     private readonly MongoDbContext _db;
     private readonly IUserService _userService;
+    private readonly IBudgetService _budgetService;
 
-    public MongoGoalService(MongoDbContext db, IUserService userService)
+    public MongoGoalService(MongoDbContext db, IUserService userService, IBudgetService budgetService)
     {
         _db = db;
         _userService = userService;
+        _budgetService = budgetService;
     }
 
     public async Task<List<Goal>> GetAllAsync()
@@ -107,7 +109,7 @@ public class MongoGoalService : IGoalService
         return ServiceResult.Ok();
     }
 
-    public async Task<ServiceResult> AddMoneyAsync(string goalId, decimal amount)
+   public async Task<ServiceResult> AddMoneyAsync(string goalId, decimal amount)
     {
         var user = await _userService.GetCurrentUserAsync();
         if (user is null || !_db.IsConnected) return ServiceResult.Fail("Not logged in.");
@@ -116,8 +118,19 @@ public class MongoGoalService : IGoalService
         if (rounded < 0.01m || rounded > ValidationRules.MaxAddMoney)
             return ServiceResult.Fail($"Amount must be between ₱0.01 and ₱{ValidationRules.MaxAddMoney:N0}.");
 
+        var summary = await _budgetService.GetTodaySummaryAsync();
+        if (summary.Overspent || rounded > summary.Remaining)
+            return ServiceResult.Fail("Insufficient remaining allowance for today.");
+
         var goal = await _db.Goals.Find(g => g.Id == goalId && g.UserId == user.Id).FirstOrDefaultAsync();
         if (goal is null) return ServiceResult.Fail("Goal not found.");
+
+        var needed = ValidationRules.RoundMoney(goal.Target - goal.Saved);
+        if (needed <= 0m)
+            return ServiceResult.Fail($"\"{goal.Name}\" has already reached its target quota.");
+
+        if (rounded > needed)
+            return ServiceResult.Fail($"You only need ₱{needed:N2} more to reach this goal's target.");
 
         var update = Builders<Goal>.Update.Inc(g => g.Saved, rounded);
         await _db.Goals.UpdateOneAsync(g => g.Id == goalId && g.UserId == user.Id, update);

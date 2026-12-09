@@ -144,7 +144,7 @@ else
         _ => "any day"
     };
 
-    private decimal TotalSpent => _all.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
+    private decimal TotalSpent => _all.Sum(t => t.Amount);
     private decimal TotalSaved => _all.Where(t => t.Type == TransactionType.Savings).Sum(t => t.Amount);
 
     private bool IsFiltered => !string.IsNullOrWhiteSpace(_search) || _type != "all" || _category != "all";
@@ -184,7 +184,7 @@ else
 
     private static string DayTotals(IEnumerable<Transaction> items)
     {
-        var spent = items.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
+        var spent = items.Sum(t => t.Amount);
         var saved = items.Where(t => t.Type == TransactionType.Savings).Sum(t => t.Amount);
         var parts = new List<string>();
         if (spent > 0) parts.Add($"Spent {Fmt.Peso(spent)}");

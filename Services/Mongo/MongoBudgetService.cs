@@ -32,9 +32,9 @@ public class MongoBudgetService : IBudgetService
 
         // Transfer & AutoSave reduce today's allowance; AddMoney does NOT
         var transferred = todayTx
-            .Where(t => t.Type == TransactionType.Savings && t.Source != SavingsSource.AddMoney)
-            .Sum(t => t.Amount);
-
+        .Where(t => t.Type == TransactionType.Savings)
+        .Sum(t => t.Amount);
+        
         return new DaySummary(user.DailyAllowance, spent, transferred);
     }
 }

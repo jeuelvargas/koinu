@@ -49,7 +49,9 @@ else
                 <div class="tile"><span class="stat-label">Deposits</span><strong>@_history.Count</strong></div>
             </div>
             <div class="goal-buttons">
-                <button type="button" class="btn btn-primary" @onclick="() => _addMoneyOpen = true">Add Money</button>
+                <button type="button" class="btn btn-primary" disabled="@(_goal.Saved >= _goal.Target)" @onclick="() => _addMoneyOpen = true">
+                    @(_goal.Saved >= _goal.Target ? "Goal Reached" : "Add Money")
+                </button>
                 <button type="button" class="btn btn-secondary" @onclick="() => _editOpen = true"><Icon Name="edit" Size="16" /> Edit</button>
                 <button type="button" class="btn btn-danger" @onclick="() => _deleteOpen = true"><Icon Name="trash" Size="16" /> Delete</button>
             </div>

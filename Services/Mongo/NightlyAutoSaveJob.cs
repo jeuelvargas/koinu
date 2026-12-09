@@ -74,10 +74,11 @@ public class NightlyAutoSaveJob : BackgroundService
                     .Sum(t => t.Amount);
 
                 var transferred = todayTx
-                    .Where(t => t.Type == TransactionType.Savings && t.Source != SavingsSource.AddMoney)
+                    .Where(t => t.Type == TransactionType.Savings)
                     .Sum(t => t.Amount);
 
-                var remaining = user.DailyAllowance - spent - transferred;
+                var remaining = ValidationRules.RoundMoney(user.DailyAllowance - spent - transferred);
+                var goalCompleted = false;
 
                 // Skip when overspent (remaining <= 0)
                 if (remaining > 0)
@@ -88,29 +89,53 @@ public class NightlyAutoSaveJob : BackgroundService
 
                     if (goal is not null)
                     {
-                        var goalUpdate = Builders<Goal>.Update.Inc(g => g.Saved, remaining);
-                        await _db.Goals.UpdateOneAsync(
-                            g => g.Id == goal.Id,
-                            goalUpdate,
-                            cancellationToken: stoppingToken);
+                        var needed = ValidationRules.RoundMoney(goal.Target - goal.Saved);
 
-                        await _db.Transactions.InsertOneAsync(new Transaction
+                        if (needed <= 0m)
                         {
-                            UserId = user.Id,
-                            Type = TransactionType.Savings,
-                            GoalId = goal.Id,
-                            GoalName = goal.Name,
-                            Icon = goal.Icon,
-                            Color = goal.Color,
-                            Source = SavingsSource.AutoSave,
-                            Amount = remaining,
-                            Date = DateTime.UtcNow
-                        }, cancellationToken: stoppingToken);
+                            // Goal already met its target; turn off Auto-Save and leave remaining allowance untouched
+                            goalCompleted = true;
+                        }
+                        else
+                        {
+                            var toSave = Math.Min(remaining, needed);
+
+                            var goalUpdate = Builders<Goal>.Update.Inc(g => g.Saved, toSave);
+                            await _db.Goals.UpdateOneAsync(
+                                g => g.Id == goal.Id,
+                                goalUpdate,
+                                cancellationToken: stoppingToken);
+
+                            await _db.Transactions.InsertOneAsync(new Transaction
+                            {
+                                UserId = user.Id,
+                                Type = TransactionType.Savings,
+                                GoalId = goal.Id,
+                                GoalName = goal.Name,
+                                Icon = goal.Icon,
+                                Color = goal.Color,
+                                Source = SavingsSource.AutoSave,
+                                Amount = toSave,
+                                Date = DateTime.UtcNow
+                            }, cancellationToken: stoppingToken);
+
+                            if ((goal.Saved + toSave) >= goal.Target)
+                            {
+                                goalCompleted = true;
+                            }
+                        }
                     }
                 }
 
-                // Mark today as processed so it only runs once per night
-                var userUpdate = Builders<UserProfile>.Update.Set(u => u.LastAutoSaveDatePh, todayKey);
+                // Mark today as processed (and disable Auto-Save if the goal just reached 100%)
+                var userUpdate = goalCompleted
+                    ? Builders<UserProfile>.Update
+                        .Set(u => u.LastAutoSaveDatePh, todayKey)
+                        .Set(u => u.AutoSaveEnabled, false)
+                        .Set(u => u.AutoSaveGoalId, null)
+                    : Builders<UserProfile>.Update
+                        .Set(u => u.LastAutoSaveDatePh, todayKey);
+
                 await _db.Users.UpdateOneAsync(u => u.Id == user.Id, userUpdate, cancellationToken: stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

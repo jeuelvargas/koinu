@@ -34,7 +34,7 @@ else
             </div>
             <div class="allowance-row">
                 <div class="stat"><span class="stat-label">Daily allowance</span><span class="stat-value">@Fmt.Peso(_today.Allowance)</span></div>
-                <div class="stat"><span class="stat-label">Total expenses</span><span class="stat-value">@Fmt.Peso(_today.Spent)</span></div>
+                <div class="stat"><span class="stat-label">Total expenses</span><span class="stat-value">@Fmt.Peso(_today.Allowance - _today.Remaining)</span></div>
                 @if (_today.Allowance > 0)
                 {
                     <div class="budget-use @UseLevel">
